@@ -1,0 +1,26 @@
+# Entornos virtuales y Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Variables de entorno y secretos
+.env
+.env.local
+*.key
+*.pem
+
+# IDE y sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Modelos locales o cachés pesadas
+models/
+*.gguf
+*.bin
