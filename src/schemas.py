@@ -1,15 +1,31 @@
 from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
+GeneroCatalogo = Literal["Bebé niño", "Bebé niña", "Niño", "Niña", "Unisex"]
 
+LineaCatalogo = Literal[
+    "Accesorios", "Bermudas y pantalonetas", "Body - one piece", "Buzos y chaquetas",
+    "Camisas", "Camisetas", "Faldas y shorts", "Inferiores", "Jeans y pantalones",
+    "Leggins y pantalón de sudadera", "Overalls", "Pantalón de sudadera", "Pijamas",
+    "Ropa interior", "Sets y conjuntos", "Superiores", "Trajes de baño", "Vestidos",
+    "Vestidos de baño", "Zapatos", "Denim", "Escolar", "Licencias", "Línea Deportiva",
+    "Uniformes", "Cuidado personal", "Mascotas",
+]
 class ProductInputMetadata(BaseModel):
     """Metadata base que llega desde el equipo de catálogo o ERP."""
+
     sku: str = Field(..., description="Identificador único del producto o escenario")
+    referencia: Optional[str] = Field(None, description="Referencia numérica interna de Offcorss (ej. 3111856)")
     image_file: str = Field(..., description="Nombre del archivo de imagen en data/input/")
     nombre_base: Optional[str] = Field(None, description="Nombre registrado actualmente en sistema")
-    tipo_prenda_base: Optional[str] = Field(None, description="Tipo de prenda registrado")
-    color_base: Optional[str] = Field(None, description="Color registrado en metadata")
-    categoria_base: Optional[str] = Field(None, description="Categoría / género / segmento")
+    tipo_prenda_base: Optional[str] = Field(None, description="Tipo de prenda registrado (ej. Body tipo polo, Conjunto)")
+    es_conjunto: Optional[bool] = Field(None, description="Indica si corresponde a un set/conjunto de 2 o más piezas")
+    tipo_manga_base: Optional[str] = Field(None, description="Tipo de manga registrado (sin mangas, manga corta, manga larga)")
+    color_base: Optional[str] = Field(None, description="Color principal o combinación registrada en metadata")
+    genero_base: Optional[GeneroCatalogo] = Field(None, description="Segmento de género estandarizado según catálogo Offcorss")
+    rango_edad_base: Optional[str] = Field(None, description="Etapa o rango de edad (ej. 0-24 meses, 2-7 años, 8-14 años)")
+    linea_base: Optional[LineaCatalogo] = Field(None, description="Línea o categoría navegable del catálogo Offcorss para ubicar el producto")
+    composicion_base: Optional[str] = Field(None, description="Composición de materiales desde ERP (ej. 100% Algodón)")
     temporada_base: Optional[str] = Field(None, description="Temporada o clima esperado")
 
 
@@ -30,7 +46,10 @@ class CatalogCopy(BaseModel):
 
 class EnrichedMetadata(BaseModel):
     """Función 2: Etiquetas y metadata enriquecida inferida desde la imagen."""
-    tipo_prenda: str
+    tipo_prenda: str = Field(..., description="Tipo específico de prenda detectada en la imagen")
+    linea: LineaCatalogo = Field(
+        ..., description="Línea o categoría navegable del catálogo sugerida para ubicar la prenda"
+    )
     estilo: str
     ocasion_de_uso: str
     temporada: str
