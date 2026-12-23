@@ -1,0 +1,47 @@
+[
+  {
+    "sku": "OFF-ESC01-BODY-POLO",
+    "referencia": "3111856",
+    "image_file": "imagen-camisa-polo.webp",
+    "nombre_base": "Body manga corta tipo polo tricolor",
+    "tipo_prenda_base": "Body tipo polo",
+    "es_conjunto": false,
+    "tipo_manga_base": "manga corta",
+    "color_base": "Blanco, rojo y azul oscuro",
+    "genero_base": "Bebé niño",
+    "rango_edad_base": "0-24 meses",
+    "linea_base": "Body - one piece",
+    "composicion_base": "100% Algodón",
+    "temporada_base": "Cálido / Todo el año"
+  },
+  {
+    "sku": "OFF-ESC02-CONJ-NINO",
+    "referencia": "41092891",
+    "image_file": "conjunto-niñowebp.webp",
+    "nombre_base": "Conjunto camiseta manga larga estampada y jogger",
+    "tipo_prenda_base": "Conjunto (camiseta manga larga y jogger)",
+    "es_conjunto": true,
+    "tipo_manga_base": "manga larga",
+    "color_base": "Blanco hueso y azul oscuro",
+    "genero_base": "Bebé niño",
+    "rango_edad_base": "0-24 meses",
+    "linea_base": "Sets y conjuntos",
+    "composicion_base": "100% Algodón",
+    "temporada_base": "Templado / Todo el año"
+  },
+  {
+    "sku": "OFF-ESC03-CONJ-NINA-ERR",
+    "referencia": "52170851",
+    "image_file": "conjunto-niñas.webp",
+    "nombre_base": "Vestido manga larga rosado básico",
+    "tipo_prenda_base": "Vestido manga larga",
+    "es_conjunto": false,
+    "tipo_manga_base": "manga larga",
+    "color_base": "Rosado pastel",
+    "genero_base": "Niña",
+    "rango_edad_base": "8-14 años",
+    "linea_base": "Vestidos",
+    "composicion_base": "95% Algodón, 5% Elastano",
+    "temporada_base": "Verano"
+  }
+]
