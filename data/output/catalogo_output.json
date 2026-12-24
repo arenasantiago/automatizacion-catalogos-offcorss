@@ -1,0 +1,205 @@
+[
+  {
+    "sku": "OFF-ESC01-BODY-POLO",
+    "image_file": "imagen-camisa-polo.webp",
+    "color_cv": {
+      "hex": "#0E1828",
+      "nombre_aproximado": "Azul marino",
+      "rgb": [
+        14,
+        24,
+        40
+      ]
+    },
+    "catalogo": {
+      "nombre_comercial": "OFFCORSS",
+      "descripcion_corta": "Body para bebé niño con diseño de polo y rayas en azul marino, blanco y rojo.",
+      "atributos_destacados": [
+        "Body - one piece",
+        "Polo",
+        "Rayas",
+        "Azul marino",
+        "Blanco",
+        "Rojo"
+      ],
+      "bullets": [
+        "Body para bebé niño",
+        "Diseño de polo con detalles en azul marino, blanco y rojo",
+        "Rayas horizontales en azul marino, blanco y rojo",
+        "100% Algodón",
+        "Rango de edad: 0-24 meses"
+      ]
+    },
+    "metadata_enriquecida": {
+      "tipo_prenda": "Body - one piece",
+      "linea": "Superiores",
+      "estilo": "Polo",
+      "ocasion_de_uso": "Casual",
+      "temporada": "Todo el año",
+      "color_dominante": "Azul marino",
+      "colores_secundarios": [
+        "Blanco",
+        "Rojo"
+      ],
+      "sugerencia_combinacion": "Pantalones cortos de algodón para combinar con este body."
+    },
+    "validacion": {
+      "estado": "OK",
+      "requiere_revision_humana": false,
+      "inconsistencias": [
+        {
+          "campo": "linea",
+          "valor_metadata": "Body - one piece",
+          "valor_detectado": "Superiores",
+          "severidad": "BAJA",
+          "motivo": "El VLM clasificó en la línea genérica 'Superiores', pero confirmó el tipo de prenda 'Body - one piece' compatible con 'Body - one piece'."
+        }
+      ],
+      "resumen": "Aprobado con 1 observación(es) menor(es) (BAJA) en: linea."
+    },
+    "modelo_usado": "qwen2.5vl:3b",
+    "tiempo_inferencia_seg": 552.67
+  },
+  {
+    "sku": "OFF-ESC02-CONJ-NINO",
+    "image_file": "conjunto-niñowebp.webp",
+    "color_cv": {
+      "hex": "#272C46",
+      "nombre_aproximado": "Azul marino",
+      "rgb": [
+        39,
+        44,
+        70
+      ]
+    },
+    "catalogo": {
+      "nombre_comercial": "OFFCORSS",
+      "descripcion_corta": "Juego de pijama para bebé niño con estampado de camiones y pantalones azules.",
+      "atributos_destacados": [
+        "Pijama para bebé niño",
+        "Estampado de camiones",
+        "Pantalones azules"
+      ],
+      "bullets": [
+        "Juego de pijama para bebé niño",
+        "Estampado de camiones en la camiseta",
+        "Pantalones azules con detalles en negro",
+        "100% Algodón",
+        "Rango de edad: 0-24 meses"
+      ]
+    },
+    "metadata_enriquecida": {
+      "tipo_prenda": "Pijama",
+      "linea": "Superiores",
+      "estilo": "Pijama",
+      "ocasion_de_uso": "Dormir",
+      "temporada": "Todo el año",
+      "color_dominante": "#272C46",
+      "colores_secundarios": [
+        "#FFFFFF",
+        "#FF6B6B"
+      ],
+      "sugerencia_combinacion": "Pantalones de chándal azules con estampado de flores"
+    },
+    "validacion": {
+      "estado": "REVISAR",
+      "requiere_revision_humana": true,
+      "inconsistencias": [
+        {
+          "campo": "linea",
+          "valor_metadata": "Sets y conjuntos",
+          "valor_detectado": "Superiores",
+          "severidad": "ALTA",
+          "motivo": "La línea registrada en ERP ('Sets y conjuntos') contradice la categoría visual detectada ('Superiores')."
+        },
+        {
+          "campo": "tipo_prenda",
+          "valor_metadata": "Conjunto (camiseta manga larga y jogger)",
+          "valor_detectado": "Pijama",
+          "severidad": "ALTA",
+          "motivo": "El tipo de prenda en metadata ('Conjunto (camiseta manga larga y jogger)') no corresponde con la prenda identificada en la imagen ('Pijama')."
+        }
+      ],
+      "resumen": "Se detectaron 2 inconsistencia(s) [severidad máxima: ALTA] en: linea, tipo_prenda. Requiere revisión humana antes de publicar."
+    },
+    "modelo_usado": "qwen2.5vl:3b",
+    "tiempo_inferencia_seg": 401.04
+  },
+  {
+    "sku": "OFF-ESC03-CONJ-NINA-ERR",
+    "image_file": "conjunto-niñas.webp",
+    "color_cv": {
+      "hex": "#151114",
+      "nombre_aproximado": "Negro",
+      "rgb": [
+        21,
+        17,
+        20
+      ]
+    },
+    "catalogo": {
+      "nombre_comercial": "OFFCORSS",
+      "descripcion_corta": "Jumpsuit con estampado de letras en la parte superior.",
+      "atributos_destacados": [
+        "Jumpsuit",
+        "Estampado de letras"
+      ],
+      "bullets": [
+        "Jumpsuit con estampado de letras en la parte superior.",
+        "Color dominante: Negro",
+        "Manga: Sin mangas",
+        "Estilo: Jumpsuit",
+        "Rango de edad: 8-14 años"
+      ]
+    },
+    "metadata_enriquecida": {
+      "tipo_prenda": "Jumpsuit",
+      "linea": "Superiores",
+      "estilo": "Jumpsuit",
+      "ocasion_de_uso": "Casual",
+      "temporada": "Todo el año",
+      "color_dominante": "#151114",
+      "colores_secundarios": [
+        "Blanco"
+      ],
+      "sugerencia_combinacion": "Zapatos blancos"
+    },
+    "validacion": {
+      "estado": "REVISAR",
+      "requiere_revision_humana": true,
+      "inconsistencias": [
+        {
+          "campo": "color",
+          "valor_metadata": "Rosado pastel",
+          "valor_detectado": "CV: Negro (#151114) | VLM: #151114",
+          "severidad": "ALTA",
+          "motivo": "Discrepancia cromática: el color dominante detectado en la imagen (Negro / #151114) no coincide con 'Rosado pastel' en la metadata base."
+        },
+        {
+          "campo": "linea",
+          "valor_metadata": "Vestidos",
+          "valor_detectado": "Superiores",
+          "severidad": "ALTA",
+          "motivo": "La línea registrada en ERP ('Vestidos') contradice la categoría visual detectada ('Superiores')."
+        },
+        {
+          "campo": "tipo_prenda",
+          "valor_metadata": "Vestido manga larga",
+          "valor_detectado": "Jumpsuit",
+          "severidad": "ALTA",
+          "motivo": "El tipo de prenda en metadata ('Vestido manga larga') no corresponde con la prenda identificada en la imagen ('Jumpsuit')."
+        },
+        {
+          "campo": "tipo_manga",
+          "valor_metadata": "manga larga",
+          "valor_detectado": "sin mangas",
+          "severidad": "MEDIA",
+          "motivo": "La metadata indica 'manga larga', pero la descripción visual identifica 'sin mangas'."
+        }
+      ],
+      "resumen": "Se detectaron 4 inconsistencia(s) [severidad máxima: ALTA] en: color, linea, tipo_prenda, tipo_manga. Requiere revisión humana antes de publicar."
+    },
+    "modelo_usado": "qwen2.5vl:3b",
+    "tiempo_inferencia_seg": 356.8
+  }
+]
