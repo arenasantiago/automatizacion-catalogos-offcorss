@@ -1,54 +1,35 @@
-# Reporte de Validación y Revisión Humana — Catálogo OFFCORSS
+# Reporte de Enriquecimiento y Validación — Catálogo OFFCORSS
 
-> **Generado:** `2026-12-24 12:42:21` · **Pipeline:** Visión CV (K-Means/HSV) + VLM Local (Ollama)
+> **Generado:** `2026-12-31 17:26:37` · **Pipeline:** Visión CV (Paleta K-Means + Calidad) + VLM Local (Ollama)
 
 ## Resumen Ejecutivo
 
 | Métrica | Valor |
 | :--- | :--- |
 | Total prendas procesadas | **3** |
-| Listas para catálogo (`OK`) | **1** (33.3%) |
-| En cola de revisión humana (`REVISAR`) | **2** |
-| Tiempo promedio de inferencia VLM | **436.84 s** |
+| Extracción directa desde foto (`SIN_METADATA`) | **3** |
+| Validadas contra ERP (`OK`) | **0** |
+| En cola de revisión humana (`REVISAR`) | **0** |
+| Tiempo promedio de inferencia VLM | **388.06 s** |
+
+---
+
+## 📸 Fichas Generadas Directamente desde Foto (`SIN_METADATA`)
+
+| SKU | Imagen | Título Comercial | Línea | Género / Edad | Paleta CV | Calidad Foto |
+| :--- | :--- | :--- | :--- | :--- | :--- | :---: |
+| `FOTO-IMAGEN-CAMISA-POLO` | `imagen-camisa-polo.webp` | body de bebé azul marino y rojo | Body - one piece | Bebé niño (0-24 meses) | Azul marino (#0E1828, 43.3%) \| Gris claro (#D5D9E4, 32.9%) \| Rojo (#960211, 22.9%) | `ALTA` |
+| `FOTO-CONJUNTO-NINOWEBP` | `conjunto-niñowebp.webp` | Conjunto azul marino Niño | Sets y conjuntos | Niño (2-7 años) | Azul marino (#272C45, 71.9%) \| Gris claro (#DBD7D7, 17.4%) \| Azul claro (#5989B0, 6.2%) \| Rosado (#C8737F, 4.5%) | `ALTA` |
+| `FOTO-CONJUNTO-NINAS` | `conjunto-niñas.webp` | Winter League | Sets y conjuntos | Niña (8-14 años) | Negro (#141114, 66.3%) \| Gris (#A8A3A0, 16.0%) \| Beige (#CE997F, 10.0%) \| Café (#745040, 7.6%) | `ALTA` |
 
 ---
 
 ## 🚨 Cola de Revisión Humana (`REVISAR`)
 
-### `OFF-ESC02-CONJ-NINO` — conjunto-niñowebp.webp
-
-- **Estado:** `REVISAR` (Severidad máxima: **ALTA**) · **Ref. ERP:** `41092891`
-- **Color dominante CV:** Azul marino (`#272C46`)
-- **Prenda detectada (VLM):** Pijama · **Línea sugerida:** `Superiores`
-- **Resumen:** Se detectaron 2 inconsistencia(s) [severidad máxima: ALTA] en: linea, tipo_prenda. Requiere revisión humana antes de publicar.
-
-| Campo | Metadata Base (ERP) | Detectado (CV / VLM) | Severidad | Motivo |
-| :--- | :--- | :--- | :---: | :--- |
-| `linea` | Sets y conjuntos | Superiores | **ALTA** | La línea registrada en ERP ('Sets y conjuntos') contradice la categoría visual detectada ('Superiores'). |
-| `tipo_prenda` | Conjunto (camiseta manga larga y jogger) | Pijama | **ALTA** | El tipo de prenda en metadata ('Conjunto (camiseta manga larga y jogger)') no corresponde con la prenda identificada en la imagen ('Pijama'). |
-
-**Acción recomendada:** Corregir la ficha en ERP/PIM o confirmar la imagen asociada antes de publicar en e-commerce.
-
-### `OFF-ESC03-CONJ-NINA-ERR` — conjunto-niñas.webp
-
-- **Estado:** `REVISAR` (Severidad máxima: **ALTA**) · **Ref. ERP:** `52170851`
-- **Color dominante CV:** Negro (`#151114`)
-- **Prenda detectada (VLM):** Jumpsuit · **Línea sugerida:** `Superiores`
-- **Resumen:** Se detectaron 4 inconsistencia(s) [severidad máxima: ALTA] en: color, linea, tipo_prenda, tipo_manga. Requiere revisión humana antes de publicar.
-
-| Campo | Metadata Base (ERP) | Detectado (CV / VLM) | Severidad | Motivo |
-| :--- | :--- | :--- | :---: | :--- |
-| `color` | Rosado pastel | CV: Negro (#151114) \| VLM: #151114 | **ALTA** | Discrepancia cromática: el color dominante detectado en la imagen (Negro / #151114) no coincide con 'Rosado pastel' en la metadata base. |
-| `linea` | Vestidos | Superiores | **ALTA** | La línea registrada en ERP ('Vestidos') contradice la categoría visual detectada ('Superiores'). |
-| `tipo_prenda` | Vestido manga larga | Jumpsuit | **ALTA** | El tipo de prenda en metadata ('Vestido manga larga') no corresponde con la prenda identificada en la imagen ('Jumpsuit'). |
-| `tipo_manga` | manga larga | sin mangas | **MEDIA** | La metadata indica 'manga larga', pero la descripción visual identifica 'sin mangas'. |
-
-**Acción recomendada:** Corregir la ficha en ERP/PIM o confirmar la imagen asociada antes de publicar en e-commerce.
+No se detectaron prendas que requieran revisión humana en este lote.
 
 ---
 
-## ✅ Prendas Validadas Listas para Catálogo (`OK`)
+## ✅ Prendas Validadas contra ERP (`OK`)
 
-| SKU | Imagen | Nombre Comercial | Línea | Color CV | Estado | Tiempo (s) |
-| :--- | :--- | :--- | :--- | :--- | :---: | :---: |
-| `OFF-ESC01-BODY-POLO` | `imagen-camisa-polo.webp` | OFFCORSS | Superiores | Azul marino (`#0E1828`) | `OK` | 552.67 |
+Ninguna prenda quedó en estado `OK` en este lote.

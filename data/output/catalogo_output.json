@@ -1,51 +1,61 @@
 [
   {
-    "sku": "FOTO-MISETA",
-    "image_file": "miseta.webp",
+    "sku": "FOTO-IMAGEN-CAMISA-POLO",
+    "image_file": "imagen-camisa-polo.webp",
     "modo_entrada": "solo_foto",
     "color_cv": {
-      "hex": "#0F0F11",
-      "nombre_aproximado": "Negro",
+      "hex": "#0E1828",
+      "nombre_aproximado": "Azul marino",
       "rgb": [
-        15,
-        15,
-        17
+        14,
+        24,
+        40
       ],
-      "porcentaje_dominante": 86.2,
+      "porcentaje_dominante": 43.3,
       "paleta": [
         {
-          "hex": "#0F0F11",
-          "nombre_aproximado": "Negro",
+          "hex": "#0E1828",
+          "nombre_aproximado": "Azul marino",
           "rgb": [
-            15,
-            15,
-            17
+            14,
+            24,
+            40
           ],
-          "porcentaje": 86.2
+          "porcentaje": 43.3
         },
         {
-          "hex": "#D6DBDE",
+          "hex": "#D5D9E4",
           "nombre_aproximado": "Gris claro",
           "rgb": [
-            214,
-            219,
-            222
+            213,
+            217,
+            228
           ],
-          "porcentaje": 11.0
+          "porcentaje": 32.9
+        },
+        {
+          "hex": "#960211",
+          "nombre_aproximado": "Rojo",
+          "rgb": [
+            150,
+            2,
+            17
+          ],
+          "porcentaje": 22.9
         }
       ]
     },
     "calidad_cv": {
-      "resolucion": "800x1200",
-      "relacion_aspecto": "2:3",
-      "nitidez_score": 438.4,
-      "brillo_promedio": 82.6,
+      "resolucion": "1200x1200",
+      "relacion_aspecto": "1:1",
+      "nitidez_score": 258.0,
+      "brillo_promedio": 74.1,
       "fondo_uniforme": true,
       "color_fondo_hex": "#F1F1F3",
-      "ocupacion_prenda_pct": 33.3,
+      "ocupacion_prenda_pct": 64.9,
       "nivel_calidad": "ALTA",
       "observaciones": [
-        "Buena resolución (800x1200px) apta para e-commerce.",
+        "Buena resolución (1200x1200px) apta para e-commerce.",
         "Buena nitidez en contornos y textura de la prenda.",
         "Fondo limpio y uniforme de estudio (#F1F1F3)."
       ]
@@ -56,56 +66,290 @@
       "fondo_limpio": true,
       "calidad_ecommerce": "ALTA",
       "observaciones": [
-        "detalles textil claros en el fondo"
+        "la imagen muestra claramente el body con sus detalles y colores"
       ]
     },
     "catalogo": {
-      "nombre_comercial": "Body negro con detalles azules 'Apres Ski'",
-      "descripcion_corta": "body de color negro con detalles azules y la frase 'Apres Ski' escrita en blanco.",
+      "nombre_comercial": "body de bebé azul marino y rojo",
+      "descripcion_corta": "body para bebés en azul marino y rojo, estilo casual.",
       "atributos_destacados": [
-        "color negro",
-        "detalles azules",
-        "frase 'Apres Ski'"
+        "azul marino",
+        "rojo",
+        "body tipo polo"
       ],
       "bullets": [
-        "body para niños de 0-24 meses",
-        "estilo casual y urbano",
-        "tamaño regular"
+        "body de bebé",
+        "estilo casual",
+        "color azul marino y rojo",
+        "manga corta"
       ],
       "palabras_clave_seo": [
-        "body negro con detalles azules",
-        "frase 'apres ski'",
-        "body para niños",
-        "playa",
-        "leisurewear",
-        "body de color negro"
+        "body bebe azul marino",
+        "body bebe rojo",
+        "body bebe casual",
+        "body bebe manga corta"
       ]
     },
     "metadata_enriquecida": {
-      "tipo_prenda": "Body",
+      "tipo_prenda": "Body tipo polo",
       "linea": "Body - one piece",
       "es_conjunto": false,
       "piezas_detectadas": [
-        "Body"
+        "Body tipo polo"
       ],
-      "genero_sugerido": "Niño",
+      "genero_sugerido": "Bebé niño",
       "rango_edad_sugerido": "0-24 meses",
       "tipo_manga": "manga corta",
-      "tipo_cuello": "cuello alto",
-      "silueta_fit": "fit and flare",
-      "estampado_patron": "logotipo",
+      "tipo_cuello": "cuello polo",
+      "silueta_fit": "fit slim",
+      "estampado_patron": "patrones simples",
       "detalles_visibles": [
-        "logo 'Apres Ski'",
-        "detalles azules en mangas y bajo"
+        "botones en la parte superior de la camiseta",
+        "logotipo en el pecho"
       ],
       "estilo": "casual",
-      "ocasion_de_uso": "juego diario, leisurewear",
-      "temporada": "primavera-verano",
-      "color_dominante": "negro",
+      "ocasion_de_uso": "compras, eventos familiares, juego diario",
+      "temporada": "invierno/primavera",
+      "color_dominante": "azul marino",
       "colores_secundarios": [
-        "azul claro"
+        "rojo"
       ],
-      "sugerencia_combinacion": "con pantalones cortos de playa, zapatillas deportivas light",
+      "sugerencia_combinacion": "combinar con pantalones cortos de algodón y zapatillas deportivas",
+      "confianza_modelo": 0.7
+    },
+    "validacion": {
+      "estado": "SIN_METADATA",
+      "requiere_revision_humana": false,
+      "prioridad_revision": "NINGUNA",
+      "inconsistencias": [],
+      "resumen": "Extracción directa desde foto (sin metadata ERP para contrastar).",
+      "auditoria_visual_ia": null,
+      "analisis_inconsistencias_ia": null,
+      "acciones_revision_humana": []
+    },
+    "revision_automatica": null,
+    "submuestreos_zonas": [
+      {
+        "zona": "superior",
+        "etiqueta": "Zona superior",
+        "bbox_rel": [
+          0.206,
+          0.056,
+          0.792,
+          0.44
+        ],
+        "color_dominante": "Gris claro",
+        "color_hex": "#D5D8E4",
+        "porcentaje_dominante": 90.3,
+        "ocupacion_pct": 59.1
+      },
+      {
+        "zona": "media",
+        "etiqueta": "Zona media",
+        "bbox_rel": [
+          0.206,
+          0.311,
+          0.792,
+          0.715
+        ],
+        "color_dominante": "Azul marino",
+        "color_hex": "#0F192A",
+        "porcentaje_dominante": 38.8,
+        "ocupacion_pct": 82.5
+      },
+      {
+        "zona": "inferior",
+        "etiqueta": "Zona inferior",
+        "bbox_rel": [
+          0.206,
+          0.586,
+          0.792,
+          0.971
+        ],
+        "color_dominante": "Azul marino",
+        "color_hex": "#0E192A",
+        "porcentaje_dominante": 85.1,
+        "ocupacion_pct": 65.9
+      }
+    ],
+    "clasificacion_visual": {
+      "modelo_clasificador": "patrickjohncyh/fashion-clip",
+      "tipo_prenda_top": "Body tipo polo",
+      "linea_sugerida": "Body - one piece",
+      "confianza_prenda": 1.0,
+      "es_conjunto": false,
+      "confianza_conjunto": 0.992,
+      "tipo_manga": "manga corta",
+      "confianza_manga": 1.0,
+      "tipo_toma": "fondo plano / prenda sola",
+      "confianza_toma": 0.722,
+      "rango_edad_sugerido": "0-24 meses",
+      "confianza_edad": 1.0,
+      "confianza_global": 0.942,
+      "top_candidatos": [
+        {
+          "tipo_prenda": "Body tipo polo",
+          "linea": "Body - one piece",
+          "probabilidad": 1.0
+        },
+        {
+          "tipo_prenda": "Body",
+          "linea": "Body - one piece",
+          "probabilidad": 0.0
+        },
+        {
+          "tipo_prenda": "Camisa",
+          "linea": "Camisas",
+          "probabilidad": 0.0
+        }
+      ],
+      "tiempo_clasificacion_seg": 0.288
+    },
+    "confianza_extraccion": {
+      "indice_confianza": 0.905,
+      "confianza_vlm": 0.7,
+      "confianza_visual_clip": 0.942,
+      "confianza_reglas": 1.0,
+      "umbral_fallback": 0.75,
+      "nivel_confianza": "ALTA",
+      "fallback_activado": false,
+      "modelo_inicial": "offcorss-vision:latest",
+      "modelo_final": "offcorss-vision:latest",
+      "estrategia_usada": "hibrida_fashionclip_y_vlm",
+      "submuestreos_usados": 3,
+      "factores_penalizacion": []
+    },
+    "modelo_usado": "offcorss-vision:latest",
+    "tiempo_inferencia_seg": 353.83
+  },
+  {
+    "sku": "FOTO-CONJUNTO-NINOWEBP",
+    "image_file": "conjunto-niñowebp.webp",
+    "modo_entrada": "solo_foto",
+    "color_cv": {
+      "hex": "#272C45",
+      "nombre_aproximado": "Azul marino",
+      "rgb": [
+        39,
+        44,
+        69
+      ],
+      "porcentaje_dominante": 71.9,
+      "paleta": [
+        {
+          "hex": "#272C45",
+          "nombre_aproximado": "Azul marino",
+          "rgb": [
+            39,
+            44,
+            69
+          ],
+          "porcentaje": 71.9
+        },
+        {
+          "hex": "#DBD7D7",
+          "nombre_aproximado": "Gris claro",
+          "rgb": [
+            219,
+            215,
+            215
+          ],
+          "porcentaje": 17.4
+        },
+        {
+          "hex": "#5989B0",
+          "nombre_aproximado": "Azul claro",
+          "rgb": [
+            89,
+            137,
+            176
+          ],
+          "porcentaje": 6.2
+        },
+        {
+          "hex": "#C8737F",
+          "nombre_aproximado": "Rosado",
+          "rgb": [
+            200,
+            115,
+            127
+          ],
+          "porcentaje": 4.5
+        }
+      ]
+    },
+    "calidad_cv": {
+      "resolucion": "1600x2400",
+      "relacion_aspecto": "2:3",
+      "nitidez_score": 771.0,
+      "brillo_promedio": 78.5,
+      "fondo_uniforme": true,
+      "color_fondo_hex": "#F1F1F3",
+      "ocupacion_prenda_pct": 47.0,
+      "nivel_calidad": "ALTA",
+      "observaciones": [
+        "Buena resolución (1600x2400px) apta para e-commerce.",
+        "Buena nitidez en contornos y textura de la prenda.",
+        "Fondo limpio y uniforme de estudio (#F1F1F3)."
+      ]
+    },
+    "evaluacion_foto": {
+      "tipo_toma": "fondo plano / prenda sola",
+      "encuadre": "correcto",
+      "fondo_limpio": true,
+      "calidad_ecommerce": "ALTA",
+      "observaciones": [
+        "la camiseta tiene estampado con letras y números en rojo, azul claro e índices 69.",
+        "los pantalones son azules marino con cintura ajustable."
+      ]
+    },
+    "catalogo": {
+      "nombre_comercial": "Conjunto azul marino Niño",
+      "descripcion_corta": "Conjunto de camiseta y pantalones azules marino para niños.",
+      "atributos_destacados": [
+        "estampado con letras e índices 69 en rojo, azul claro e índices 69",
+        "cintura ajustable con cordón",
+        "camiseta manga larga"
+      ],
+      "bullets": [
+        "Conjunto de dos piezas para niños.",
+        "Camiseta con estampado y pantalones azules marino.",
+        "Cintura ajustable con cordón."
+      ],
+      "palabras_clave_seo": [
+        "camisetas",
+        "pantalones azules marino",
+        "estampados 69",
+        "conjuntos para niños"
+      ]
+    },
+    "metadata_enriquecida": {
+      "tipo_prenda": "Conjunto",
+      "linea": "Sets y conjuntos",
+      "es_conjunto": true,
+      "piezas_detectadas": [
+        "camiseta con estampado",
+        "pantalones azules marino"
+      ],
+      "genero_sugerido": "Niño",
+      "rango_edad_sugerido": "2-7 años",
+      "tipo_manga": "manga larga",
+      "tipo_cuello": "cuello redondo",
+      "silueta_fit": "fit regular",
+      "estampado_patron": "patrón de letras y números en rojo, azul claro e índices 69",
+      "detalles_visibles": [
+        "botones laterales",
+        "cintura ajustable con cordón"
+      ],
+      "estilo": "casual",
+      "ocasion_de_uso": "entrenamiento",
+      "temporada": "invierno",
+      "color_dominante": "azul marino",
+      "colores_secundarios": [
+        "gris claro",
+        "rosado"
+      ],
+      "sugerencia_combinacion": "con zapatillas deportivas azules marino, camisas de manga larga en blanco o gris claro y botas de invierno.",
       "confianza_modelo": 0.9
     },
     "validacion": {
@@ -118,108 +362,339 @@
       "analisis_inconsistencias_ia": null,
       "acciones_revision_humana": []
     },
-    "revision_automatica": {
-      "requiere_revision": false,
-      "nivel_alerta": "OK",
-      "resumen_alerta": "No se detectaron inconsistencias en la metadata enriquecida y la ficha comercial. Todas las informaciones coinciden con la imagen proporcionada.",
-      "errores_detectados": [],
-      "modelo_usado": "qwen2.5vl:3b",
-      "tiempo_verificacion_seg": 262.85
-    },
+    "revision_automatica": null,
     "submuestreos_zonas": [
       {
         "zona": "superior",
         "etiqueta": "Zona superior",
         "bbox_rel": [
-          0.238,
-          0.238,
-          0.775,
-          0.46
+          0.127,
+          0.105,
+          0.92,
+          0.457
         ],
-        "color_dominante": "Negro",
-        "color_hex": "#0F0F11",
-        "porcentaje_dominante": 89.6,
-        "ocupacion_pct": 63.8
+        "color_dominante": "Gris claro",
+        "color_hex": "#DCD5D5",
+        "porcentaje_dominante": 44.9,
+        "ocupacion_pct": 34.2
       },
       {
         "zona": "media",
         "etiqueta": "Zona media",
         "bbox_rel": [
-          0.238,
-          0.385,
-          0.775,
-          0.62
+          0.127,
+          0.34,
+          0.92,
+          0.71
         ],
-        "color_dominante": "Negro",
-        "color_hex": "#0F0F11",
-        "porcentaje_dominante": 88.6,
-        "ocupacion_pct": 65.4
+        "color_dominante": "Azul marino",
+        "color_hex": "#272C46",
+        "porcentaje_dominante": 83.8,
+        "ocupacion_pct": 49.3
       },
       {
         "zona": "inferior",
         "etiqueta": "Zona inferior",
         "bbox_rel": [
-          0.238,
-          0.546,
-          0.775,
-          0.768
+          0.127,
+          0.592,
+          0.92,
+          0.945
         ],
-        "color_dominante": "Negro",
-        "color_hex": "#101012",
-        "porcentaje_dominante": 81.2,
-        "ocupacion_pct": 40.1
+        "color_dominante": "Azul marino",
+        "color_hex": "#272C44",
+        "porcentaje_dominante": 95.7,
+        "ocupacion_pct": 40.3
       }
     ],
     "clasificacion_visual": {
       "modelo_clasificador": "patrickjohncyh/fashion-clip",
-      "tipo_prenda_top": "Body",
-      "linea_sugerida": "Body - one piece",
-      "confianza_prenda": 0.784,
-      "es_conjunto": false,
+      "tipo_prenda_top": "Conjunto de dos piezas",
+      "linea_sugerida": "Sets y conjuntos",
+      "confianza_prenda": 1.0,
+      "es_conjunto": true,
       "confianza_conjunto": 0.999,
-      "tipo_manga": "manga corta",
-      "confianza_manga": 0.967,
+      "tipo_manga": "manga larga",
+      "confianza_manga": 0.935,
       "tipo_toma": "fondo plano / prenda sola",
-      "confianza_toma": 0.999,
-      "rango_edad_sugerido": "0-24 meses",
-      "confianza_edad": 0.99,
-      "confianza_global": 0.917,
+      "confianza_toma": 0.946,
+      "rango_edad_sugerido": "2-7 años",
+      "confianza_edad": 0.921,
+      "confianza_global": 0.976,
       "top_candidatos": [
         {
-          "tipo_prenda": "Body",
-          "linea": "Body - one piece",
-          "probabilidad": 0.784
+          "tipo_prenda": "Conjunto de dos piezas",
+          "linea": "Sets y conjuntos",
+          "probabilidad": 1.0
         },
         {
-          "tipo_prenda": "Body tipo polo",
-          "linea": "Body - one piece",
-          "probabilidad": 0.153
+          "tipo_prenda": "Pantalón o jean",
+          "linea": "Jeans y pantalones",
+          "probabilidad": 0.0
         },
         {
-          "tipo_prenda": "Body manga larga",
-          "linea": "Body - one piece",
-          "probabilidad": 0.056
+          "tipo_prenda": "Camisa",
+          "linea": "Camisas",
+          "probabilidad": 0.0
         }
       ],
-      "tiempo_clasificacion_seg": 0.335
+      "tiempo_clasificacion_seg": 0.387
     },
     "confianza_extraccion": {
-      "indice_confianza": 0.882,
+      "indice_confianza": 0.819,
       "confianza_vlm": 0.9,
-      "confianza_visual_clip": 0.917,
-      "confianza_reglas": 0.84,
+      "confianza_visual_clip": 0.976,
+      "confianza_reglas": 0.63,
       "umbral_fallback": 0.75,
       "nivel_confianza": "ALTA",
       "fallback_activado": false,
-      "modelo_inicial": "qwen2.5vl:3b",
-      "modelo_final": "qwen2.5vl:3b",
+      "modelo_inicial": "offcorss-vision:latest",
+      "modelo_final": "offcorss-vision:latest",
       "estrategia_usada": "hibrida_fashionclip_y_vlm",
       "submuestreos_usados": 3,
       "factores_penalizacion": [
-        "Contradicción entre `genero_sugerido='Niño'` y `rango_edad_sugerido='0-24 meses'`: para 0-24 meses usa 'Bebé niño' o 'Bebé niña', o ajusta el rango de edad si es talla infantil."
+        "`catalogo.nombre_comercial` ('OFFCORSS') es demasiado genérico; debe describir la prenda real.",
+        "Frase repetida en bucle (3 veces): 'cintura ajustable con cordón'"
       ]
     },
-    "modelo_usado": "qwen2.5vl:3b",
-    "tiempo_inferencia_seg": 358.3
+    "modelo_usado": "offcorss-vision:latest",
+    "tiempo_inferencia_seg": 376.14
+  },
+  {
+    "sku": "FOTO-CONJUNTO-NINAS",
+    "image_file": "conjunto-niñas.webp",
+    "modo_entrada": "solo_foto",
+    "color_cv": {
+      "hex": "#141114",
+      "nombre_aproximado": "Negro",
+      "rgb": [
+        20,
+        17,
+        20
+      ],
+      "porcentaje_dominante": 66.3,
+      "paleta": [
+        {
+          "hex": "#141114",
+          "nombre_aproximado": "Negro",
+          "rgb": [
+            20,
+            17,
+            20
+          ],
+          "porcentaje": 66.3
+        },
+        {
+          "hex": "#A8A3A0",
+          "nombre_aproximado": "Gris",
+          "rgb": [
+            168,
+            163,
+            160
+          ],
+          "porcentaje": 16.0
+        },
+        {
+          "hex": "#CE997F",
+          "nombre_aproximado": "Beige",
+          "rgb": [
+            206,
+            153,
+            127
+          ],
+          "porcentaje": 10.0
+        },
+        {
+          "hex": "#745040",
+          "nombre_aproximado": "Café",
+          "rgb": [
+            116,
+            80,
+            64
+          ],
+          "porcentaje": 7.6
+        }
+      ]
+    },
+    "calidad_cv": {
+      "resolucion": "800x1200",
+      "relacion_aspecto": "2:3",
+      "nitidez_score": 264.5,
+      "brillo_promedio": 61.9,
+      "fondo_uniforme": true,
+      "color_fondo_hex": "#C0BCB9",
+      "ocupacion_prenda_pct": 47.9,
+      "nivel_calidad": "ALTA",
+      "observaciones": [
+        "Buena resolución (800x1200px) apta para e-commerce.",
+        "Buena nitidez en contornos y textura de la prenda.",
+        "Fondo limpio y uniforme de estudio (#C0BCB9)."
+      ]
+    },
+    "evaluacion_foto": {
+      "tipo_toma": "con modelo",
+      "encuadre": "fondo plano / prenda sola",
+      "fondo_limpio": true,
+      "calidad_ecommerce": "ALTA",
+      "observaciones": [
+        "La niña tiene cabello largo y rizado, lo que acentúa la silueta del conjunto.",
+        "El logotipo 'WINTER LEAGUE' destaca en la camiseta."
+      ]
+    },
+    "catalogo": {
+      "nombre_comercial": "Winter League",
+      "descripcion_corta": "Conjunto negro con volantes y pantalones anchos para niña.",
+      "atributos_destacados": [
+        "Casual",
+        "Urbano",
+        "Otoño/Invierno"
+      ],
+      "bullets": [
+        "Camiseta negra con logotipo 'WINTER LEAGUE'",
+        "Pantalones anchos con detalles laterales blancos",
+        "Zapatos blancos recomendados para complementar el conjunto."
+      ],
+      "palabras_clave_seo": [
+        "conjunto negro niña",
+        "camiseta negra con volantes",
+        "pantalones anchos blanco y negro",
+        "otoño/invierno"
+      ]
+    },
+    "metadata_enriquecida": {
+      "tipo_prenda": "Conjunto",
+      "linea": "Sets y conjuntos",
+      "es_conjunto": true,
+      "piezas_detectadas": [
+        "camiseta sin mangas con volantes en la parte superior",
+        "pantalones anchos"
+      ],
+      "genero_sugerido": "Niña",
+      "rango_edad_sugerido": "8-14 años",
+      "tipo_manga": "sin mangas",
+      "tipo_cuello": "camiseta sin mangas con volantes en la parte superior",
+      "silueta_fit": "Casual",
+      "estampado_patron": "logotipo 'WINTER LEAGUE' en la camiseta",
+      "detalles_visibles": [
+        "pantalones anchos con detalles laterales blancos",
+        "camiseta negra con volantes en la parte superior"
+      ],
+      "estilo": "Urbano",
+      "ocasion_de_uso": "Casual",
+      "temporada": "Otoño/Invierno",
+      "color_dominante": "Negro",
+      "colores_secundarios": [
+        "Azul marino (51%)",
+        "Gris (16.0%)",
+        "Beige (10.0%)",
+        "Café (7.6%)"
+      ],
+      "sugerencia_combinacion": "Zapatos blancos, accesorios de color blanco o negro para complementar el conjunto.",
+      "confianza_modelo": 0.9
+    },
+    "validacion": {
+      "estado": "SIN_METADATA",
+      "requiere_revision_humana": false,
+      "prioridad_revision": "NINGUNA",
+      "inconsistencias": [],
+      "resumen": "Extracción directa desde foto (sin metadata ERP para contrastar).",
+      "auditoria_visual_ia": null,
+      "analisis_inconsistencias_ia": null,
+      "acciones_revision_humana": []
+    },
+    "revision_automatica": null,
+    "submuestreos_zonas": [
+      {
+        "zona": "superior",
+        "etiqueta": "Zona superior",
+        "bbox_rel": [
+          0.0,
+          0.079,
+          1.0,
+          0.465
+        ],
+        "color_dominante": "Azul marino",
+        "color_hex": "#211816",
+        "porcentaje_dominante": 51.1,
+        "ocupacion_pct": 31.1
+      },
+      {
+        "zona": "media",
+        "etiqueta": "Zona media",
+        "bbox_rel": [
+          0.0,
+          0.336,
+          1.0,
+          0.742
+        ],
+        "color_dominante": "Negro",
+        "color_hex": "#141114",
+        "porcentaje_dominante": 55.9,
+        "ocupacion_pct": 42.7
+      },
+      {
+        "zona": "inferior",
+        "etiqueta": "Zona inferior",
+        "bbox_rel": [
+          0.0,
+          0.613,
+          1.0,
+          1.0
+        ],
+        "color_dominante": "Negro",
+        "color_hex": "#111013",
+        "porcentaje_dominante": 41.6,
+        "ocupacion_pct": 44.6
+      }
+    ],
+    "clasificacion_visual": {
+      "modelo_clasificador": "patrickjohncyh/fashion-clip",
+      "tipo_prenda_top": "Conjunto de dos piezas",
+      "linea_sugerida": "Sets y conjuntos",
+      "confianza_prenda": 0.956,
+      "es_conjunto": true,
+      "confianza_conjunto": 0.633,
+      "tipo_manga": "sin mangas",
+      "confianza_manga": 0.999,
+      "tipo_toma": "con modelo",
+      "confianza_toma": 0.729,
+      "rango_edad_sugerido": "8-14 años",
+      "confianza_edad": 0.983,
+      "confianza_global": 0.838,
+      "top_candidatos": [
+        {
+          "tipo_prenda": "Conjunto de dos piezas",
+          "linea": "Sets y conjuntos",
+          "probabilidad": 0.956
+        },
+        {
+          "tipo_prenda": "Enterizo",
+          "linea": "Overalls",
+          "probabilidad": 0.041
+        },
+        {
+          "tipo_prenda": "Vestido",
+          "linea": "Vestidos",
+          "probabilidad": 0.002
+        }
+      ],
+      "tiempo_clasificacion_seg": 0.639
+    },
+    "confianza_extraccion": {
+      "indice_confianza": 0.918,
+      "confianza_vlm": 0.9,
+      "confianza_visual_clip": 0.838,
+      "confianza_reglas": 1.0,
+      "umbral_fallback": 0.75,
+      "nivel_confianza": "ALTA",
+      "fallback_activado": false,
+      "modelo_inicial": "offcorss-vision:latest",
+      "modelo_final": "offcorss-vision:latest",
+      "estrategia_usada": "hibrida_fashionclip_y_vlm",
+      "submuestreos_usados": 3,
+      "factores_penalizacion": []
+    },
+    "modelo_usado": "offcorss-vision:latest",
+    "tiempo_inferencia_seg": 434.21
   }
 ]
