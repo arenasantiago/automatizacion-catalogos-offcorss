@@ -1,205 +1,225 @@
 [
   {
-    "sku": "OFF-ESC01-BODY-POLO",
-    "image_file": "imagen-camisa-polo.webp",
+    "sku": "FOTO-MISETA",
+    "image_file": "miseta.webp",
+    "modo_entrada": "solo_foto",
     "color_cv": {
-      "hex": "#0E1828",
-      "nombre_aproximado": "Azul marino",
-      "rgb": [
-        14,
-        24,
-        40
-      ]
-    },
-    "catalogo": {
-      "nombre_comercial": "OFFCORSS",
-      "descripcion_corta": "Body para bebé niño con diseño de polo y rayas en azul marino, blanco y rojo.",
-      "atributos_destacados": [
-        "Body - one piece",
-        "Polo",
-        "Rayas",
-        "Azul marino",
-        "Blanco",
-        "Rojo"
-      ],
-      "bullets": [
-        "Body para bebé niño",
-        "Diseño de polo con detalles en azul marino, blanco y rojo",
-        "Rayas horizontales en azul marino, blanco y rojo",
-        "100% Algodón",
-        "Rango de edad: 0-24 meses"
-      ]
-    },
-    "metadata_enriquecida": {
-      "tipo_prenda": "Body - one piece",
-      "linea": "Superiores",
-      "estilo": "Polo",
-      "ocasion_de_uso": "Casual",
-      "temporada": "Todo el año",
-      "color_dominante": "Azul marino",
-      "colores_secundarios": [
-        "Blanco",
-        "Rojo"
-      ],
-      "sugerencia_combinacion": "Pantalones cortos de algodón para combinar con este body."
-    },
-    "validacion": {
-      "estado": "OK",
-      "requiere_revision_humana": false,
-      "inconsistencias": [
-        {
-          "campo": "linea",
-          "valor_metadata": "Body - one piece",
-          "valor_detectado": "Superiores",
-          "severidad": "BAJA",
-          "motivo": "El VLM clasificó en la línea genérica 'Superiores', pero confirmó el tipo de prenda 'Body - one piece' compatible con 'Body - one piece'."
-        }
-      ],
-      "resumen": "Aprobado con 1 observación(es) menor(es) (BAJA) en: linea."
-    },
-    "modelo_usado": "qwen2.5vl:3b",
-    "tiempo_inferencia_seg": 552.67
-  },
-  {
-    "sku": "OFF-ESC02-CONJ-NINO",
-    "image_file": "conjunto-niñowebp.webp",
-    "color_cv": {
-      "hex": "#272C46",
-      "nombre_aproximado": "Azul marino",
-      "rgb": [
-        39,
-        44,
-        70
-      ]
-    },
-    "catalogo": {
-      "nombre_comercial": "OFFCORSS",
-      "descripcion_corta": "Juego de pijama para bebé niño con estampado de camiones y pantalones azules.",
-      "atributos_destacados": [
-        "Pijama para bebé niño",
-        "Estampado de camiones",
-        "Pantalones azules"
-      ],
-      "bullets": [
-        "Juego de pijama para bebé niño",
-        "Estampado de camiones en la camiseta",
-        "Pantalones azules con detalles en negro",
-        "100% Algodón",
-        "Rango de edad: 0-24 meses"
-      ]
-    },
-    "metadata_enriquecida": {
-      "tipo_prenda": "Pijama",
-      "linea": "Superiores",
-      "estilo": "Pijama",
-      "ocasion_de_uso": "Dormir",
-      "temporada": "Todo el año",
-      "color_dominante": "#272C46",
-      "colores_secundarios": [
-        "#FFFFFF",
-        "#FF6B6B"
-      ],
-      "sugerencia_combinacion": "Pantalones de chándal azules con estampado de flores"
-    },
-    "validacion": {
-      "estado": "REVISAR",
-      "requiere_revision_humana": true,
-      "inconsistencias": [
-        {
-          "campo": "linea",
-          "valor_metadata": "Sets y conjuntos",
-          "valor_detectado": "Superiores",
-          "severidad": "ALTA",
-          "motivo": "La línea registrada en ERP ('Sets y conjuntos') contradice la categoría visual detectada ('Superiores')."
-        },
-        {
-          "campo": "tipo_prenda",
-          "valor_metadata": "Conjunto (camiseta manga larga y jogger)",
-          "valor_detectado": "Pijama",
-          "severidad": "ALTA",
-          "motivo": "El tipo de prenda en metadata ('Conjunto (camiseta manga larga y jogger)') no corresponde con la prenda identificada en la imagen ('Pijama')."
-        }
-      ],
-      "resumen": "Se detectaron 2 inconsistencia(s) [severidad máxima: ALTA] en: linea, tipo_prenda. Requiere revisión humana antes de publicar."
-    },
-    "modelo_usado": "qwen2.5vl:3b",
-    "tiempo_inferencia_seg": 401.04
-  },
-  {
-    "sku": "OFF-ESC03-CONJ-NINA-ERR",
-    "image_file": "conjunto-niñas.webp",
-    "color_cv": {
-      "hex": "#151114",
+      "hex": "#0F0F11",
       "nombre_aproximado": "Negro",
       "rgb": [
-        21,
-        17,
-        20
+        15,
+        15,
+        17
+      ],
+      "porcentaje_dominante": 86.2,
+      "paleta": [
+        {
+          "hex": "#0F0F11",
+          "nombre_aproximado": "Negro",
+          "rgb": [
+            15,
+            15,
+            17
+          ],
+          "porcentaje": 86.2
+        },
+        {
+          "hex": "#D6DBDE",
+          "nombre_aproximado": "Gris claro",
+          "rgb": [
+            214,
+            219,
+            222
+          ],
+          "porcentaje": 11.0
+        }
+      ]
+    },
+    "calidad_cv": {
+      "resolucion": "800x1200",
+      "relacion_aspecto": "2:3",
+      "nitidez_score": 438.4,
+      "brillo_promedio": 82.6,
+      "fondo_uniforme": true,
+      "color_fondo_hex": "#F1F1F3",
+      "ocupacion_prenda_pct": 33.3,
+      "nivel_calidad": "ALTA",
+      "observaciones": [
+        "Buena resolución (800x1200px) apta para e-commerce.",
+        "Buena nitidez en contornos y textura de la prenda.",
+        "Fondo limpio y uniforme de estudio (#F1F1F3)."
+      ]
+    },
+    "evaluacion_foto": {
+      "tipo_toma": "fondo plano / prenda sola",
+      "encuadre": "correcto",
+      "fondo_limpio": true,
+      "calidad_ecommerce": "ALTA",
+      "observaciones": [
+        "detalles textil claros en el fondo"
       ]
     },
     "catalogo": {
-      "nombre_comercial": "OFFCORSS",
-      "descripcion_corta": "Jumpsuit con estampado de letras en la parte superior.",
+      "nombre_comercial": "Body negro con detalles azules 'Apres Ski'",
+      "descripcion_corta": "body de color negro con detalles azules y la frase 'Apres Ski' escrita en blanco.",
       "atributos_destacados": [
-        "Jumpsuit",
-        "Estampado de letras"
+        "color negro",
+        "detalles azules",
+        "frase 'Apres Ski'"
       ],
       "bullets": [
-        "Jumpsuit con estampado de letras en la parte superior.",
-        "Color dominante: Negro",
-        "Manga: Sin mangas",
-        "Estilo: Jumpsuit",
-        "Rango de edad: 8-14 años"
+        "body para niños de 0-24 meses",
+        "estilo casual y urbano",
+        "tamaño regular"
+      ],
+      "palabras_clave_seo": [
+        "body negro con detalles azules",
+        "frase 'apres ski'",
+        "body para niños",
+        "playa",
+        "leisurewear",
+        "body de color negro"
       ]
     },
     "metadata_enriquecida": {
-      "tipo_prenda": "Jumpsuit",
-      "linea": "Superiores",
-      "estilo": "Jumpsuit",
-      "ocasion_de_uso": "Casual",
-      "temporada": "Todo el año",
-      "color_dominante": "#151114",
-      "colores_secundarios": [
-        "Blanco"
+      "tipo_prenda": "Body",
+      "linea": "Body - one piece",
+      "es_conjunto": false,
+      "piezas_detectadas": [
+        "Body"
       ],
-      "sugerencia_combinacion": "Zapatos blancos"
+      "genero_sugerido": "Niño",
+      "rango_edad_sugerido": "0-24 meses",
+      "tipo_manga": "manga corta",
+      "tipo_cuello": "cuello alto",
+      "silueta_fit": "fit and flare",
+      "estampado_patron": "logotipo",
+      "detalles_visibles": [
+        "logo 'Apres Ski'",
+        "detalles azules en mangas y bajo"
+      ],
+      "estilo": "casual",
+      "ocasion_de_uso": "juego diario, leisurewear",
+      "temporada": "primavera-verano",
+      "color_dominante": "negro",
+      "colores_secundarios": [
+        "azul claro"
+      ],
+      "sugerencia_combinacion": "con pantalones cortos de playa, zapatillas deportivas light",
+      "confianza_modelo": 0.9
     },
     "validacion": {
-      "estado": "REVISAR",
-      "requiere_revision_humana": true,
-      "inconsistencias": [
+      "estado": "SIN_METADATA",
+      "requiere_revision_humana": false,
+      "prioridad_revision": "NINGUNA",
+      "inconsistencias": [],
+      "resumen": "Extracción directa desde foto (sin metadata ERP para contrastar).",
+      "auditoria_visual_ia": null,
+      "analisis_inconsistencias_ia": null,
+      "acciones_revision_humana": []
+    },
+    "revision_automatica": {
+      "requiere_revision": false,
+      "nivel_alerta": "OK",
+      "resumen_alerta": "No se detectaron inconsistencias en la metadata enriquecida y la ficha comercial. Todas las informaciones coinciden con la imagen proporcionada.",
+      "errores_detectados": [],
+      "modelo_usado": "qwen2.5vl:3b",
+      "tiempo_verificacion_seg": 262.85
+    },
+    "submuestreos_zonas": [
+      {
+        "zona": "superior",
+        "etiqueta": "Zona superior",
+        "bbox_rel": [
+          0.238,
+          0.238,
+          0.775,
+          0.46
+        ],
+        "color_dominante": "Negro",
+        "color_hex": "#0F0F11",
+        "porcentaje_dominante": 89.6,
+        "ocupacion_pct": 63.8
+      },
+      {
+        "zona": "media",
+        "etiqueta": "Zona media",
+        "bbox_rel": [
+          0.238,
+          0.385,
+          0.775,
+          0.62
+        ],
+        "color_dominante": "Negro",
+        "color_hex": "#0F0F11",
+        "porcentaje_dominante": 88.6,
+        "ocupacion_pct": 65.4
+      },
+      {
+        "zona": "inferior",
+        "etiqueta": "Zona inferior",
+        "bbox_rel": [
+          0.238,
+          0.546,
+          0.775,
+          0.768
+        ],
+        "color_dominante": "Negro",
+        "color_hex": "#101012",
+        "porcentaje_dominante": 81.2,
+        "ocupacion_pct": 40.1
+      }
+    ],
+    "clasificacion_visual": {
+      "modelo_clasificador": "patrickjohncyh/fashion-clip",
+      "tipo_prenda_top": "Body",
+      "linea_sugerida": "Body - one piece",
+      "confianza_prenda": 0.784,
+      "es_conjunto": false,
+      "confianza_conjunto": 0.999,
+      "tipo_manga": "manga corta",
+      "confianza_manga": 0.967,
+      "tipo_toma": "fondo plano / prenda sola",
+      "confianza_toma": 0.999,
+      "rango_edad_sugerido": "0-24 meses",
+      "confianza_edad": 0.99,
+      "confianza_global": 0.917,
+      "top_candidatos": [
         {
-          "campo": "color",
-          "valor_metadata": "Rosado pastel",
-          "valor_detectado": "CV: Negro (#151114) | VLM: #151114",
-          "severidad": "ALTA",
-          "motivo": "Discrepancia cromática: el color dominante detectado en la imagen (Negro / #151114) no coincide con 'Rosado pastel' en la metadata base."
+          "tipo_prenda": "Body",
+          "linea": "Body - one piece",
+          "probabilidad": 0.784
         },
         {
-          "campo": "linea",
-          "valor_metadata": "Vestidos",
-          "valor_detectado": "Superiores",
-          "severidad": "ALTA",
-          "motivo": "La línea registrada en ERP ('Vestidos') contradice la categoría visual detectada ('Superiores')."
+          "tipo_prenda": "Body tipo polo",
+          "linea": "Body - one piece",
+          "probabilidad": 0.153
         },
         {
-          "campo": "tipo_prenda",
-          "valor_metadata": "Vestido manga larga",
-          "valor_detectado": "Jumpsuit",
-          "severidad": "ALTA",
-          "motivo": "El tipo de prenda en metadata ('Vestido manga larga') no corresponde con la prenda identificada en la imagen ('Jumpsuit')."
-        },
-        {
-          "campo": "tipo_manga",
-          "valor_metadata": "manga larga",
-          "valor_detectado": "sin mangas",
-          "severidad": "MEDIA",
-          "motivo": "La metadata indica 'manga larga', pero la descripción visual identifica 'sin mangas'."
+          "tipo_prenda": "Body manga larga",
+          "linea": "Body - one piece",
+          "probabilidad": 0.056
         }
       ],
-      "resumen": "Se detectaron 4 inconsistencia(s) [severidad máxima: ALTA] en: color, linea, tipo_prenda, tipo_manga. Requiere revisión humana antes de publicar."
+      "tiempo_clasificacion_seg": 0.335
+    },
+    "confianza_extraccion": {
+      "indice_confianza": 0.882,
+      "confianza_vlm": 0.9,
+      "confianza_visual_clip": 0.917,
+      "confianza_reglas": 0.84,
+      "umbral_fallback": 0.75,
+      "nivel_confianza": "ALTA",
+      "fallback_activado": false,
+      "modelo_inicial": "qwen2.5vl:3b",
+      "modelo_final": "qwen2.5vl:3b",
+      "estrategia_usada": "hibrida_fashionclip_y_vlm",
+      "submuestreos_usados": 3,
+      "factores_penalizacion": [
+        "Contradicción entre `genero_sugerido='Niño'` y `rango_edad_sugerido='0-24 meses'`: para 0-24 meses usa 'Bebé niño' o 'Bebé niña', o ajusta el rango de edad si es talla infantil."
+      ]
     },
     "modelo_usado": "qwen2.5vl:3b",
-    "tiempo_inferencia_seg": 356.8
+    "tiempo_inferencia_seg": 358.3
   }
 ]

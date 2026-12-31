@@ -1,52 +1,69 @@
 # Arquitectura y Decisiones Técnicas — Pipeline Multimodal Local (Offcorss)
 
 ## 1. Objetivo
-Construir un pipeline multimodal **100% local** (sin APIs externas de pago ni servicios en la nube) que acelere la documentación, etiquetado y validación de prendas para el catálogo digital de **Offcorss** a partir de imágenes reales de producto.
+Construir un pipeline multimodal **100% local** (sin APIs externas de pago ni servicios en la nube) centrado en **extracción enriquecida de alta precisión directamente desde fotos de prenda**, combinando visión determinista (CV), clasificación zero-shot local de moda (**FashionCLIP** en CPU) e inferencia estructurada con **Ollama** (`qwen2.5vl:3b` / `offcorss-vision:latest`), manteniendo la auditoría ERP como capa opcional.
 
 ---
 
-## 2. Arquitectura del Pipeline (5 Módulos Desacoplados)
+## 2. Arquitectura del Pipeline (Híbrida 100% Local: CV + FashionCLIP + VLM en Orden Cognitivo)
 
 ```mermaid
-flowchart LR
-    A["Entrada: Imagen prenda + metadata_input.json"] --> B["1. ingestion.py\nValidación y resize (máx 768px)"]
-    B --> C["2. vision_cv.py\nColor dominante real (K-Means / HSV)"]
-    C --> D["3. vlm_inference.py\nOllama local (qwen2.5vl:3b)\nJSON estricto (Pydantic)"]
-    D --> E["4. validator.py\nDetección de inconsistencias\nImagen vs Metadata"]
-    E --> F{"¿Consistente?"}
-    F -- "OK" --> G["5. exporter.py\nCatálogo listo (JSON / CSV)"]
-    F -- "REVISAR" --> H["Cola de Revisión Humana\n(Reporte de alertas)"]
+flowchart TD
+    A["Entrada: Foto(s) de prenda\n(+ ERP opcional)"] --> B["1. ingestion.py\nValidación, RGB y SKU"]
+    B --> C["2. vision_cv.py (CPU <0.2s)\nPaleta K-Means/HSV · Calidad técnica\nRecorte de fondo · 3 zonas CV (Sup/Med/Inf)"]
+    B --> C2["2b. visual_classifier.py (CPU <0.6s)\nFashionCLIP zero-shot local\nPrenda · Conjunto · Manga · Toma · Edad"]
+    C --> D["3. vlm_inference.py (Ollama)\nFoto nítida recortada (672px) + CV + FashionCLIP\nOrden cognitivo: observacion -> metadata -> foto -> copy"]
+    C2 --> D
+    D --> E["Índice Híbrido de Confianza\n25% VLM + 35% FashionCLIP + 40% Reglas"]
+    E -- "Confianza < 0.75 y\nhay fallback_model instalado" --> F["Pase de respaldo\nModelo superior + tira 3 zonas (420x140)"]
+    E -- "OK o sin modelo externo" --> G["Saneamiento 100% Español OFFCORSS\n+ Anclaje estructural FashionCLIP"]
+    F --> G
+    G --> H["4. validator.py + review_models.py\nAuto-verificador Imagen↔Metadata (UI)\n+ Auditor Visual y Detector Inconsistencias (ERP)"]
+    H --> I["5. Persistencia, VTEX y Salida\nanalysis_store · catalog_staging · ecommerce_assets\nexporter (JSON / CSV / MD) · Streamlit 4 pasos"]
 ```
 
 ### Responsabilidad de cada módulo (`src/`)
-1. **`ingestion.py` (Ingesta y normalización):** valida formato y resolución de la imagen, normaliza a RGB y redimensiona a un máximo de `768px` para equilibrar detalle visual y latencia/RAM en inferencia local.
-2. **`vision_cv.py` (Visión determinista):** extrae el color dominante real de la prenda (código HEX + nombre comercial aproximado en español) aplicando clustering **K-Means** sobre la región central y descartando píxeles de fondo blanco/gris claro.
-3. **`vlm_inference.py` (Inferencia multimodal local):** invoca un modelo de visión-lenguaje (VLM) ejecutado localmente vía **Ollama** (`http://localhost:11434/api/chat`), usando salida estructurada validada con **Pydantic** (`src/schemas.py`).
-4. **`validator.py` (Detección de inconsistencias):** contrasta la metadata original de entrada contra los atributos inferidos por CV + VLM (tipo de prenda, color, categoría/temporada). Clasifica cada ítem en `OK` o `REVISAR` con evidencia explícita para revisión humana.
-5. **`exporter.py` (Exportación y visualización):** serializa resultados a `JSON`, `CSV` y reporte `Markdown` de revisión humana, y alimenta la interfaz local en **Streamlit** (`app.py`).
+1. **`schemas.py`:** Contratos Pydantic v2 (`ProductInputMetadata`, `ColorInfo`, `ZoneSubsampleInfo`, `ImageQualityCV`, `VisualClassifierPrior`, `ExtractionConfidenceReport`, `CatalogCopy`, `EnrichedMetadata`, `PhotoAssessment`, `ValidationResult`, `AutoReviewReport`, `CatalogProposal`, `PipelineOutput`).
+2. **`ingestion.py`:** Descubrimiento de imágenes, generación de SKU, validación de resolución/formato y normalización RGB.
+3. **`vision_cv.py`:** Paleta cromática K-Means + HSV vectorizada, métricas de calidad técnica (resolución, nitidez Laplaciana, brillo, fondo uniforme), recorte inteligente del fondo (`smart_crop_garment`) y submuestreo cromático en 3 zonas verticales (`superior`, `media`, `inferior`).
+4. **`visual_classifier.py`:** Clasificador zero-shot 100% local en CPU con **`patrickjohncyh/fashion-clip`** (embeddings de texto precalculados una sola vez). En <1 s entrega probabilidades reales para tipo de prenda, 1 pieza vs. conjunto, tipo de manga, modalidad fotográfica (`con modelo` vs. `fondo plano / prenda sola`) y rango de edad.
+5. **`vlm_inference.py`:** Invoca Ollama (`/api/chat`) con **Structured Outputs en orden cognitivo** (`observacion_visual` → `metadata_enriquecida` → `evaluacion_foto` → `catalogo`), anclado en Color CV + FashionCLIP. Incluye `num_ctx=4096` con auto-ajuste dinámico, `repeat_penalty=1.15`, normalizador de anglicismos 100% español OFFCORSS, índice híbrido de confianza y enrutador en cascada a `--fallback-model`.
+6. **`validator.py` y `review_models.py`:** Validación determinista contra ERP + verificador automático post-extracción (`run_automatic_error_checker`), Auditor Visual y Detector de Inconsistencias para triaje humano.
+7. **`model_factory.py` + `models_config/`:** Fábrica de modelos derivados en Ollama (`offcorss-vision:latest`, `offcorss-auditor:latest`) sobre `qwen2.5vl:3b` compartiendo los mismos pesos sin duplicar disco.
+8. **`ecommerce_assets.py`:** Formateador estándar VTEX `offcorss.com` (`800×1200` card `2:3`, `1600×2400` PDP HD, fondo `#F1F1F3`, WebP/ZIP).
+9. **`analysis_store.py`, `catalog_staging.py` y `exporter.py`:** Persistencia local en `data/output/analyzed_history/`, gestión de propuestas de catálogo y exportación a `catalogo_output.json`, `catalogo_output.csv` y `revision_humana.md`.
 
 ---
 
-## 3. Funciones Cubiertas (3 de 4)
-1. **Generación de texto de catálogo:** nombre comercial, descripción corta, atributos destacados y bullets listos para e-commerce.
-2. **Etiquetado y enriquecimiento de metadata:** tipo de prenda, estilo, ocasión de uso, temporada, color dominante y sugerencias de combinación.
-3. **Detección de inconsistencias:** cruce imagen vs. metadata para prevenir errores de publicación antes de salir a producción.
-
----
-
-## 4. Decisiones Técnicas y Trade-offs
+## 3. Decisiones Técnicas y Trade-offs
 
 | Decisión | Elección | Por qué / Trade-off |
 | :--- | :--- | :--- |
-| **Motor del pipeline** | **Python modular** Menor consumo de RAM, control estricto de tipos (Pydantic), fácil de versionar en Git y reproducible en cualquier máquina con `pip install`. 
-| **Inferencia local** | **Ollama + `qwen2.5vl:3b`** | Diseñado para correr en hardware restringido (CPU Intel i7 / 8 GB RAM / 2 GB VRAM) sin depender de GPU de servidor ni APIs cloud. Buen desempeño en español y soporte de JSON estructurado. |
-| **Enfoque híbrido (CV + VLM)** | K-Means/HSV + VLM | Los VLMs compactos pueden equivocarse con tonos sutiles; extraer el color real de forma determinista reduce alucinaciones y da trazabilidad. |
-| **Contratos de datos** | **Pydantic v2** (`src/schemas.py`) | Garantiza salidas válidas y consumibles por sistemas downstream (ERP/PIM/e-commerce), evitando texto libre impredecible. |
-| **Interfaz de demo** | **Streamlit local** (`app.py`) | Permite al equipo de catálogo probar prendas visualmente sin depender de servicios externos. |
+| **Orden cognitivo del JSON Schema** | `observacion_visual` → `metadata_enriquecida` → `evaluacion_foto` → `catalogo` | En modelos autorregresivos compactos (3B), generar el título antes de clasificar provoca arrastre de alucinaciones; observar y clasificar primero mejora coherencia y precisión. |
+| **Clasificador FashionCLIP local + VLM** | `patrickjohncyh/fashion-clip` (CPU, <1 s) + `qwen2.5vl:3b` | Desacopla percepción estructural (prenda, 1 vs. 2 piezas, manga, toma) de la redacción comercial, aportando probabilidades matemáticas reales al índice de confianza. |
+| **Resolución 672 px tras recorte de fondo** | `smart_crop_garment` + `DEFAULT_VLM_IMAGE_MAX_SIZE = 672` | `qwen2.5vl:3b` en Ollama fija `image_min_pixels = 802.816` (`1.066` tokens). Recortar márgenes vacíos y mantener 672 px conserva máxima nitidez usando exactamente el mismo mínimo de tokens visuales. |
+| **100% local y degradación segura** | Ollama + PyTorch CPU + cache local | Cero costos por token y privacidad total de fotografías de colecciones no publicadas; si FashionCLIP no está disponible offline, el pipeline degrada limpiamente a CV + VLM. |
 
 ---
 
-## 5. Escenarios de Prueba Planificados
-1. **Escenario 1 — Prenda estándar (caso feliz):** prenda individual con metadata real correcta → ficha generada, enriquecida y marcada `OK`.
-2. **Escenario 2 — Prenda compleja / conjunto:** conjunto o prenda con múltiples colores/detalles → demuestra adaptación a distintos tipos de prenda y combinaciones.
-3. **Escenario 3 — Inconsistencia simulada (auditoría):** prenda real con error intencional en la metadata base (color o tipo de prenda) → el validador detecta la discrepancia y la envía a `REVISAR`.
+## 4. Función 4: Validación Visual Controlada — Riesgos y Límites del Modelo de Imagen
+
+En vez de aplicar modelos generativos sin control sobre prendas infantiles, el pipeline implementa **validación creativa determinista** (`generate_controlled_visual_variations` y `evaluate_visual_model_risks` en `src/ecommerce_assets.py`):
+
+1. **Variaciones controladas con 0% alteración de la prenda (`<0.3 s` en CPU):**
+   - **Estudio OFFCORSS (`#F1F1F3`, `800×1200`, `2:3`):** estándar de vitrina VTEX `offcorss.com`.
+   - **Marketplace Blanco Puro (`#FFFFFF`, `1200×1200`, `1:1`):** listo para marketplaces externos.
+   - **Editorial Suave (`editorial_tint`):** tinte pastel neutro (92% blanco + 8% tono real CV de la prenda) para banners y redes, conservando intactos los píxeles de la prenda.
+
+2. **Semáforo automático de política creativa por prenda (`CreativePolicyLevel`):**
+   - `BLOQUEADO_IA_GENERATIVA` — fotos `con modelo` infantil: **prohíbe** inpainting/difusión sobre menores (protección de imagen de menores / Ley 1581 y prevención de artefactos anatómicos).
+   - `SOLO_EDICION_DETERMINISTA` — prendas con estampados tipográficos/gráficos, licencias o tonos extremos (negro/blanco): evita deformación de letras, logos y color RGB real (prevención de devoluciones / Ley 1480).
+   - `VARIACION_FONDO_CONTROLADA` — prendas lisas en fondo plano: aptas para variaciones deterministas hoy y, en Fase 2 con GPU on-premise, para fondos de ambiente únicamente con máscara estricta de la prenda bloqueada y aprobación humana.
+
+3. **Límites explícitos de los modelos de imagen (Visión vs. Generación):**
+   - **Modelos de comprensión visual (CV + FashionCLIP + VLM local):** no pueden inferir atributos invisibles (composición textil `%`, gramaje, precio, tallaje en cm) ni la parte trasera/forro si solo existe foto frontal; requieren revisión humana cuando la confianza híbrida cae bajo el umbral (`0.75`).
+   - **Modelos generativos de imagen (SDXL / Flux / inpainting):** alteran color real, costuras y tipografía, implican riesgo legal/ético sobre menores y licencias, y exigen GPU dedicada (`≥8–12 GB VRAM`), siendo inviables en CPU de 8 GB RAM frente a la edición determinista local.
+
+---
+
+> 📖 **Bitácora de evolución y decisiones (22–31 dic):** ver [historia_y_decisiones.md](historia_y_decisiones.md).
