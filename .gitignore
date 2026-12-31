@@ -25,5 +25,6 @@ models/
 *.gguf
 *.bin
 
-# Historial efímero local de sesiones Streamlit
+# Historial efímero local de sesiones Streamlit y perfil local de hardware
 data/output/analyzed_history/
+.offcorss_model.json

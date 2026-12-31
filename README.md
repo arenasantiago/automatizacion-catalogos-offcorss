@@ -16,9 +16,11 @@ Pipeline **100% local y privado** (Visión por Computador determinista + **Fashi
 
 ```bash
 pip install -r requirements.txt
-ollama pull qwen2.5vl:3b
 ollama serve
+python setup_local_model.py
 ```
+
+`python setup_local_model.py` detecta automáticamente CPU, RAM y GPU/VRAM del equipo, recomienda e instala el modelo multimodal óptimo en Ollama (`qwen2.5vl:3b` en equipos compactos de 8 GB RAM, `qwen2.5vl:7b` en equipos con GPU ≥ 6 GB VRAM / Apple Silicon, y respaldo `qwen2.5vl:32b` en GPU ≥ 24 GB) y configura `offcorss-vision:latest`. También puede ejecutarse con `--yes` (sin confirmación) o `--dry-run` (solo diagnóstico), o directamente desde el Paso 1 en Streamlit.
 
 *(Opcional — entorno CPU Windows: `pip install torch --index-url https://download.pytorch.org/whl/cpu` y `pip install transformers` para activar FashionCLIP local. Los pesos se descargan una sola vez en caché local y luego corren 100% offline.)*
 
@@ -57,7 +59,7 @@ python run_pipeline.py --ai-review --auditor-model qwen2.5vl:3b --inconsistency-
 python -m unittest discover -s tests -v
 ```
 
-*(37 pruebas unitarias y de integración deterministas cubriendo ingesta, CV, orden cognitivo VLM, FashionCLIP anchoring, normalización al español, enrutamiento por confianza, auditoría IA, variaciones controladas, riesgos/límites y persistencia.)*
+*(42 pruebas unitarias y de integración deterministas cubriendo ingesta, CV, selector por hardware, orden cognitivo VLM, FashionCLIP anchoring, normalización al español, enrutamiento por confianza, auditoría IA, variaciones controladas, riesgos/límites y persistencia.)*
 
 ## Escenarios de muestra incluidos (`data/input/` — 6 prendas reales)
 
@@ -76,8 +78,10 @@ python -m unittest discover -s tests -v
 
 ## Estructura del proyecto
 
-- `app.py` — Interfaz local Streamlit en 4 pasos.
+- `app.py` — Interfaz local Streamlit en 4 pasos (incluye auto-configurador de modelo por hardware).
+- `setup_local_model.py` — Asistente CLI interactivo que detecta CPU/RAM/GPU e instala automáticamente el modelo Ollama óptimo.
 - `run_pipeline.py` — Orquestador CLI reproducible.
+- `src/hardware_selector.py` — Detector multiplataforma de hardware y selector/instalador automático de modelo Ollama.
 - `src/schemas.py` — Contratos Pydantic v2 (metadata, 3 zonas, FashionCLIP, confianza, riesgos visuales y salidas).
 - `src/ingestion.py` — Descubrimiento de imágenes, normalización RGB y SKU automático.
 - `src/vision_cv.py` — Paleta K-Means/HSV vectorizada, calidad técnica, recorte de fondo y 3 submuestreos de zona.

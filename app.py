@@ -47,6 +47,11 @@ from src.ecommerce_assets import (
     generate_controlled_visual_variations,
 )
 from src.exporter import export_csv
+from src.hardware_selector import (
+    detect_hardware_profile,
+    install_recommended_model,
+    recommend_model_for_hardware,
+)
 from src.ingestion import build_sku_from_filename, discover_images, ingest_image
 from src.review_models import apply_suggested_corrections, run_automatic_error_checker
 from src.schemas import (
@@ -583,6 +588,44 @@ def _render_batch_navigator(show_table: bool = True, key_prefix: str = "nav") ->
 
 def _render_step_upload(ollama_ok: bool, save_plot: bool) -> None:
     """Paso 1: Cargar 1 o varias fotografías y ejecutar extracción + verificación automática."""
+    hw_profile = detect_hardware_profile()
+    hw_rec = recommend_model_for_hardware(hw_profile)
+    rec_installed = check_ollama_health(ollama_url=DEFAULT_OLLAMA_URL, model=hw_rec.base_model)
+    active_model = str(st.session_state.get("active_vlm_model", hw_rec.base_model if rec_installed else DEFAULT_MODEL))
+
+    with st.expander(
+        f"⚙️ Auto-configuración por hardware ({hw_profile.ram_gb:.0f} GB RAM · {hw_profile.gpu_name} → `{hw_rec.base_model}`)",
+        expanded=(not ollama_ok),
+    ):
+        st.caption(
+            f"**Perfil:** `{hw_rec.tier}` · **Modelo recomendado:** `{hw_rec.base_model}` "
+            f"(derivado `{hw_rec.derived_model}`, `num_ctx={hw_rec.num_ctx}`) · "
+            f"**Latencia estimada:** {hw_rec.estimated_latency}"
+        )
+        st.caption(hw_rec.reason)
+        if rec_installed:
+            st.success(f"Modelo óptimo `{hw_rec.base_model}` ya disponible en Ollama.")
+        else:
+            st.warning(f"El modelo óptimo `{hw_rec.base_model}` aún no está instalado en Ollama.")
+        if st.button(
+            f"⚡ Instalar / actualizar modelo óptimo ({hw_rec.base_model})",
+            key="btn_auto_install_hw_model",
+        ):
+            prog = st.progress(0.0, text=f"Configurando {hw_rec.base_model} en Ollama...")
+            try:
+                install_recommended_model(
+                    ollama_url=DEFAULT_OLLAMA_URL,
+                    progress_callback=lambda status, pct: prog.progress(
+                        pct, text=f"{status} ({pct * 100:.0f}%)" if pct > 0 else status
+                    ),
+                )
+                prog.progress(1.0, text="¡Modelo óptimo instalado y configurado!")
+                st.session_state["active_vlm_model"] = hw_rec.derived_model
+                st.toast(f"Modelo óptimo listo: {hw_rec.derived_model}", icon="⚡")
+                st.rerun()
+            except Exception as exc:
+                st.error(f"No se pudo instalar el modelo recomendado: {exc}")
+
     with st.container(border=True):
         st.subheader("Paso 1 · Cargar fotografía(s) de prenda")
         st.caption(
@@ -693,11 +736,12 @@ def _render_step_upload(ollama_ok: bool, save_plot: bool) -> None:
                             image_path=img_path,
                             sku=None,
                             metadata=None,
-                            model=DEFAULT_MODEL,
+                            model=active_model,
                             ollama_url=DEFAULT_OLLAMA_URL,
                             save_plot=save_plot,
                             output_dir=OUTPUT_DIR if save_plot else None,
                             auto_verify_errors=True,
+                            fallback_model=hw_rec.fallback_model,
                         )
                     saved_item = save_analyzed_item(
                         output=output,
