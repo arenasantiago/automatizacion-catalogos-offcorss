@@ -1,4 +1,4 @@
-"""Módulo 4: Validador de inconsistencias entre metadata base (ERP) y visión (CV + VLM)."""
+"""Módulo 4: Validador opcional de inconsistencias entre metadata ERP y visión (CV + VLM)."""
 
 from __future__ import annotations
 
@@ -57,6 +57,9 @@ GARMENT_FAMILIES: Dict[str, Set[str]] = {
 UPPER_GARMENT_FAMILIES: Set[str] = {"camiseta", "buzo"}
 LOWER_GARMENT_FAMILIES: Set[str] = {"pantalon", "short"}
 GENERIC_UMBRELLA_LINES: Set[str] = {"Superiores", "Inferiores"}
+
+MALE_GENEROS: Set[str] = {"Bebé niño", "Niño"}
+FEMALE_GENEROS: Set[str] = {"Bebé niña", "Niña"}
 
 # Patrones de tipo de manga ordenados de más específico a general
 SLEEVE_PATTERNS: List[tuple[str, str]] = [
@@ -148,7 +151,7 @@ def _check_color(
     color_cv: ColorInfo,
     enriched: EnrichedMetadata,
 ) -> Optional[InconsistencyItem]:
-    """Contrasta el color registrado en metadata contra CV (determinista) y VLM."""
+    """Contrasta el color registrado en metadata contra CV (paleta determinista) y VLM."""
     if not metadata.color_base:
         return None
 
@@ -156,30 +159,24 @@ def _check_color(
     if not meta_families:
         return None
 
-    cv_families = _extract_color_families(color_cv.nombre_aproximado)
+    cv_dom_families = _extract_color_families(color_cv.nombre_aproximado)
+    cv_all_families = set(cv_dom_families)
+    for swatch in color_cv.paleta:
+        cv_all_families |= _extract_color_families(swatch.nombre_aproximado)
+
     vlm_dom_families = _extract_color_families(enriched.color_dominante)
     vlm_all_families = set(vlm_dom_families)
     for sec in enriched.colores_secundarios:
         vlm_all_families |= _extract_color_families(sec)
 
-    cv_matches = bool(cv_families & meta_families)
+    cv_matches = bool(cv_dom_families & meta_families)
     vlm_dom_matches = bool(vlm_dom_families & meta_families)
-    vlm_any_matches = bool(vlm_all_families & meta_families)
+    any_palette_matches = bool((cv_all_families | vlm_all_families) & meta_families)
 
     if cv_matches or vlm_dom_matches:
-        # Si CV y VLM dominante difieren pero alguno coincide con metadata, no es discrepancia crítica
-        if not cv_matches and not vlm_any_matches:
-            return InconsistencyItem(
-                campo="color",
-                valor_metadata=metadata.color_base,
-                valor_detectado=f"CV: {color_cv.nombre_aproximado} ({color_cv.hex}) | VLM: {enriched.color_dominante}",
-                severidad="MEDIA",
-                motivo="El color dominante medido por visión por computador no coincide con la metadata base.",
-            )
         return None
 
-    # Ni CV ni el color dominante del VLM coinciden con la metadata base
-    severidad = "ALTA" if not vlm_any_matches else "MEDIA"
+    severidad = "ALTA" if not any_palette_matches else "MEDIA"
     return InconsistencyItem(
         campo="color",
         valor_metadata=metadata.color_base,
@@ -213,9 +210,6 @@ def _check_linea(
             ),
         )
 
-    # Si el VLM cayó en una línea genérica ('Superiores'/'Inferiores') pero su `tipo_prenda`
-    # confirma exactamente la familia de prenda de la metadata (ej. 'Body - one piece'),
-    # se trata de una categorización genérica del modelo y no de un error crítico.
     if enriched.linea in GENERIC_UMBRELLA_LINES and metadata.tipo_prenda_base:
         meta_families = _extract_garment_families(metadata.tipo_prenda_base)
         vlm_families = _extract_garment_families(enriched.tipo_prenda)
@@ -252,7 +246,7 @@ def _check_es_conjunto(
     if metadata.es_conjunto is None:
         return None
 
-    evidence_parts = [enriched.tipo_prenda]
+    evidence_parts = [enriched.tipo_prenda, *enriched.piezas_detectadas]
     if catalog is not None:
         evidence_parts.extend([catalog.descripcion_corta, *catalog.bullets])
     combined_families = _extract_garment_families(" ".join(evidence_parts))
@@ -261,7 +255,9 @@ def _check_es_conjunto(
         combined_families & LOWER_GARMENT_FAMILIES
     )
     detected_is_set = (
-        (enriched.linea == "Sets y conjuntos")
+        enriched.es_conjunto
+        or (len(enriched.piezas_detectadas) >= 2)
+        or (enriched.linea == "Sets y conjuntos")
         or ("conjunto" in combined_families)
         or has_upper_and_lower
     )
@@ -294,8 +290,10 @@ def _check_tipo_prenda(
         return None
 
     meta_families = _extract_garment_families(metadata.tipo_prenda_base)
-    vlm_families = _extract_garment_families(enriched.tipo_prenda)
-    if enriched.linea == "Sets y conjuntos":
+    vlm_families = _extract_garment_families(
+        " ".join([enriched.tipo_prenda, *enriched.piezas_detectadas])
+    )
+    if enriched.linea == "Sets y conjuntos" or enriched.es_conjunto:
         vlm_families.add("conjunto")
     elif enriched.linea == "Body - one piece":
         vlm_families.add("body")
@@ -325,7 +323,7 @@ def _check_tipo_manga(
     enriched: EnrichedMetadata,
     catalog: Optional[CatalogCopy] = None,
 ) -> Optional[InconsistencyItem]:
-    """Contrasta el tipo de manga registrado contra menciones explícitas del VLM."""
+    """Contrasta el tipo de manga registrado contra el campo estructurado y textos del VLM."""
     if not metadata.tipo_manga_base:
         return None
 
@@ -333,18 +331,22 @@ def _check_tipo_manga(
     if not expected_sleeve:
         return None
 
-    candidate_texts: List[str] = [enriched.tipo_prenda]
-    if catalog is not None:
-        candidate_texts.extend(
-            [
-                catalog.nombre_comercial,
-                catalog.descripcion_corta,
-                *catalog.atributos_destacados,
-                *catalog.bullets,
-            ]
-        )
+    detected_sleeve: Optional[str] = None
+    if enriched.tipo_manga and enriched.tipo_manga != "no aplica":
+        detected_sleeve = enriched.tipo_manga
+    else:
+        candidate_texts: List[str] = [enriched.tipo_prenda, *enriched.piezas_detectadas]
+        if catalog is not None:
+            candidate_texts.extend(
+                [
+                    catalog.nombre_comercial,
+                    catalog.descripcion_corta,
+                    *catalog.atributos_destacados,
+                    *catalog.bullets,
+                ]
+            )
+        detected_sleeve = _extract_sleeve_type(" ".join(candidate_texts))
 
-    detected_sleeve = _extract_sleeve_type(" ".join(candidate_texts))
     if not detected_sleeve or detected_sleeve == expected_sleeve:
         return None
 
@@ -354,10 +356,39 @@ def _check_tipo_manga(
         valor_detectado=detected_sleeve,
         severidad="MEDIA",
         motivo=(
-            f"La metadata indica '{metadata.tipo_manga_base}', pero la descripción visual "
+            f"La metadata indica '{metadata.tipo_manga_base}', pero la detección visual "
             f"identifica '{detected_sleeve}'."
         ),
     )
+
+
+def _check_genero(
+    metadata: ProductInputMetadata,
+    enriched: EnrichedMetadata,
+) -> Optional[InconsistencyItem]:
+    """Detecta contradicciones claras de género (niño vs niña) ignorando Unisex."""
+    if not metadata.genero_base or not enriched.genero_sugerido:
+        return None
+    if "Unisex" in (metadata.genero_base, enriched.genero_sugerido):
+        return None
+
+    meta_is_male = metadata.genero_base in MALE_GENEROS
+    meta_is_female = metadata.genero_base in FEMALE_GENEROS
+    vlm_is_male = enriched.genero_sugerido in MALE_GENEROS
+    vlm_is_female = enriched.genero_sugerido in FEMALE_GENEROS
+
+    if (meta_is_male and vlm_is_female) or (meta_is_female and vlm_is_male):
+        return InconsistencyItem(
+            campo="genero",
+            valor_metadata=metadata.genero_base,
+            valor_detectado=enriched.genero_sugerido,
+            severidad="MEDIA",
+            motivo=(
+                f"El género en metadata ('{metadata.genero_base}') difiere del segmento "
+                f"sugerido visualmente ('{enriched.genero_sugerido}')."
+            ),
+        )
+    return None
 
 
 def _check_temporada(
@@ -389,18 +420,27 @@ def _check_temporada(
 
 
 def validate_product(
-    metadata: ProductInputMetadata,
+    metadata: Optional[ProductInputMetadata],
     color_cv: ColorInfo,
     enriched: EnrichedMetadata,
     catalog: Optional[CatalogCopy] = None,
 ) -> ValidationResult:
-    """Ejecuta todas las reglas de validación y clasifica la prenda en OK o REVISAR."""
+    """Ejecuta validación ERP si existe metadata base; en modo solo foto devuelve SIN_METADATA."""
+    if metadata is None or not metadata.has_erp_metadata():
+        return ValidationResult(
+            estado="SIN_METADATA",
+            requiere_revision_humana=False,
+            inconsistencias=[],
+            resumen="Extracción directa desde foto (sin metadata ERP para contrastar).",
+        )
+
     checks = [
         _check_color(metadata, color_cv, enriched),
         _check_linea(metadata, enriched),
         _check_es_conjunto(metadata, enriched, catalog),
         _check_tipo_prenda(metadata, enriched),
         _check_tipo_manga(metadata, enriched, catalog),
+        _check_genero(metadata, enriched),
         _check_temporada(metadata, enriched),
     ]
     inconsistencias = [item for item in checks if item is not None]
@@ -410,6 +450,7 @@ def validate_product(
 
     if requires_review:
         max_sev = inconsistencias[0].severidad
+        prioridad = "URGENTE" if max_sev == "ALTA" else "NORMAL"
         campos = ", ".join(item.campo for item in inconsistencias)
         resumen = (
             f"Se detectaron {len(inconsistencias)} inconsistencia(s) "
@@ -419,6 +460,7 @@ def validate_product(
         return ValidationResult(
             estado="REVISAR",
             requiere_revision_humana=True,
+            prioridad_revision=prioridad,
             inconsistencias=inconsistencias,
             resumen=resumen,
         )

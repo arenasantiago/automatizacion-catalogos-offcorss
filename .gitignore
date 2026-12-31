@@ -24,3 +24,6 @@ Thumbs.db
 models/
 *.gguf
 *.bin
+
+# Historial efímero local de sesiones Streamlit
+data/output/analyzed_history/
