@@ -16,12 +16,17 @@ from __future__ import annotations
 
 import json
 import os
-import time
-from typing import Dict, List, Literal, Optional, Sequence, get_args
+from typing import Dict, List, Literal, Optional, Sequence, Type, TypeVar, get_args
 
 import requests
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field
 
+from src.ollama_client import (
+    DEFAULT_MODEL,
+    DEFAULT_OLLAMA_URL,
+    DEFAULT_TIMEOUT_SEC,
+    call_ollama_structured_chat,
+)
 from src.schemas import (
     AlertLevel,
     AutoReviewReport,
@@ -44,20 +49,14 @@ from src.schemas import (
     ValidationResult,
     VisualMetadataAudit,
 )
-from src.vlm_inference import (
-    DEFAULT_MODEL,
-    DEFAULT_OLLAMA_URL,
-    DEFAULT_TIMEOUT_SEC,
-    VLMCombinedOutput,
-    _compute_needed_num_ctx,
-    _detect_output_quality_issues,
-    _extract_json_text,
-)
+from src.validator import SEVERITY_ORDER
+from src.vlm_inference import VLMCombinedOutput, detect_output_quality_issues
+
+TReviewModel = TypeVar("TReviewModel", bound=BaseModel)
 
 DEFAULT_VISUAL_AUDITOR_MODEL = os.getenv("OLLAMA_AUDITOR_MODEL", DEFAULT_MODEL)
 DEFAULT_INCONSISTENCY_MODEL = os.getenv("OLLAMA_INCONSISTENCY_MODEL", DEFAULT_MODEL)
 
-SEVERITY_ORDER = {"BAJA": 1, "MEDIA": 2, "ALTA": 3}
 PRIORITY_ORDER = {"NINGUNA": 0, "NORMAL": 1, "URGENTE": 2}
 
 # Campos de metadata ERP que se envían al auditor visual
@@ -157,95 +156,30 @@ def _extract_erp_dict(metadata: ProductInputMetadata) -> Dict[str, object]:
 
 def _call_ollama_structured(
     messages: List[dict],
-    schema_model: type[BaseModel],
+    schema_model: Type[TReviewModel],
     model: str,
     ollama_url: str = DEFAULT_OLLAMA_URL,
     timeout: int = DEFAULT_TIMEOUT_SEC,
     max_retries: int = 1,
-    num_ctx: int = 3072,
+    num_ctx: int = 4096,
     num_predict: int = 1000,
     keep_alive: str = "10m",
     use_json_schema: bool = True,
-) -> tuple[BaseModel, float]:
-    """Invoca `/api/chat` en Ollama con JSON Schema estricto y fallback seguro a `format='json'`."""
-    endpoint = f"{ollama_url.rstrip('/')}/api/chat"
-    active_format: object = schema_model.model_json_schema() if use_json_schema else "json"
-    active_num_ctx = max(num_ctx, 4096)
-
-    def _make_payload(fmt: object, current_ctx: int) -> dict:
-        return {
-            "model": model,
-            "stream": False,
-            "keep_alive": keep_alive,
-            "format": fmt,
-            "options": {
-                "temperature": 0.05,
-                "num_ctx": current_ctx,
-                "num_predict": num_predict,
-            },
-            "messages": messages,
-        }
-
-    last_error: Optional[Exception] = None
-    last_raw = ""
-    start_time = time.perf_counter()
-
-    for attempt in range(1, max_retries + 2):
-        try:
-            call_messages = list(messages)
-            if attempt > 1 and last_error is not None:
-                if last_raw:
-                    call_messages.append({"role": "assistant", "content": last_raw[:1200]})
-                call_messages.append(
-                    {
-                        "role": "user",
-                        "content": (
-                            f"ERROR DETECTADO EN TU RESPUESTA ANTERIOR: {last_error}\n"
-                            "Corrige ese error y devuelve el JSON completo, válido y compacto."
-                        ),
-                    }
-                )
-
-            payload_now = _make_payload(active_format, active_num_ctx)
-            payload_now["messages"] = call_messages
-            response = requests.post(endpoint, json=payload_now, timeout=timeout)
-            if response.status_code == 400:
-                needed_ctx = _compute_needed_num_ctx(response.text, active_num_ctx, num_predict)
-                if needed_ctx is not None:
-                    active_num_ctx = needed_ctx
-                    payload_now = _make_payload(active_format, active_num_ctx)
-                    payload_now["messages"] = call_messages
-                    response = requests.post(endpoint, json=payload_now, timeout=timeout)
-            if response.status_code == 400 and active_format != "json":
-                err_lower = response.text.lower()
-                if "format" in err_lower or "schema" in err_lower or "json" in err_lower:
-                    active_format = "json"
-                    payload_now = _make_payload("json", active_num_ctx)
-                    payload_now["messages"] = call_messages
-                    response = requests.post(endpoint, json=payload_now, timeout=timeout)
-
-            if not response.ok:
-                detail = response.text.strip()[:400]
-                raise ValueError(f"Ollama devolvió HTTP {response.status_code}: {detail}")
-
-            body = response.json()
-            raw_content = body.get("message", {}).get("content", "")
-            last_raw = raw_content
-            if not raw_content:
-                raise ValueError("Ollama devolvió una respuesta vacía en message.content.")
-
-            cleaned = _extract_json_text(raw_content)
-            parsed = schema_model.model_validate_json(cleaned)
-            elapsed = round(time.perf_counter() - start_time, 2)
-            return parsed, elapsed
-        except (requests.RequestException, json.JSONDecodeError, ValidationError, ValueError) as exc:
-            last_error = exc
-            if attempt <= max_retries:
-                time.sleep(1.5 * attempt)
-
-    raise RuntimeError(
-        f"Falló la ejecución del modelo local '{model}' tras {max_retries + 1} intentos: {last_error}"
-    ) from last_error
+) -> tuple[TReviewModel, float]:
+    """Delega al cliente HTTP unificado de Ollama manteniendo tipado estricto y resiliencia."""
+    return call_ollama_structured_chat(
+        messages=messages,
+        schema_model=schema_model,
+        model=model,
+        ollama_url=ollama_url,
+        timeout=timeout,
+        max_retries=max_retries,
+        num_ctx=num_ctx,
+        num_predict=num_predict,
+        keep_alive=keep_alive,
+        use_json_schema=use_json_schema,
+        post_fn=requests.post,
+    )
 
 
 class _SuggestedCorrectionSchema(BaseModel):
@@ -306,7 +240,7 @@ def run_automatic_error_checker(
         "catalogo": catalogo.model_dump(),
         "metadata_enriquecida": enriched.model_dump(),
     }
-    deterministic_hints = _detect_output_quality_issues(
+    deterministic_hints = detect_output_quality_issues(
         VLMCombinedOutput(catalogo=catalogo, metadata_enriquecida=enriched),
         color_cv=color_cv,
     )
@@ -340,11 +274,10 @@ def run_automatic_error_checker(
         ollama_url=ollama_url,
         timeout=timeout,
         max_retries=max_retries,
-        num_ctx=3072,
+        num_ctx=4096,
         num_predict=900,
         use_json_schema=use_json_schema,
     )
-    assert isinstance(parsed, _AutoReviewResponseSchema)
 
     errores = [
         SuggestedCorrection(
@@ -450,7 +383,14 @@ def apply_suggested_corrections(
                     {"Campo": field, "Antes": ", ".join(prev_list) or "—", "Aplicado": ", ".join(new_list)}
                 )
         elif field in {"atributos_destacados", "bullets", "palabras_clave_seo"}:
-            new_list = [x.strip() for x in suggested.split(",") if x.strip()]
+            # Preservar comas naturales en bullets/atributos separando por `;`, `|` o salto de línea cuando existan
+            if any(sep in suggested for sep in ("\n", "|", ";")):
+                raw_parts = suggested.replace("\n", "|").replace(";", "|").split("|")
+                new_list = [x.strip(" -•") for x in raw_parts if x.strip(" -•")]
+            elif field == "palabras_clave_seo":
+                new_list = [x.strip() for x in suggested.split(",") if x.strip()]
+            else:
+                new_list = [suggested]
             prev_list = list(getattr(cat, field))
             if new_list and new_list != prev_list:
                 cat_updates[field] = new_list
@@ -532,11 +472,10 @@ def run_visual_metadata_audit(
         ollama_url=ollama_url,
         timeout=timeout,
         max_retries=max_retries,
-        num_ctx=3072,
+        num_ctx=4096,
         num_predict=1000,
         use_json_schema=use_json_schema,
     )
-    assert isinstance(parsed, _VisualAuditResponseSchema)
 
     checks = [
         FieldAuditCheck(
@@ -637,11 +576,10 @@ def run_inconsistency_detector(
         ollama_url=ollama_url,
         timeout=timeout,
         max_retries=max_retries,
-        num_ctx=3072,
+        num_ctx=4096,
         num_predict=1000,
         use_json_schema=use_json_schema,
     )
-    assert isinstance(parsed, _InconsistencyJudgeResponseSchema)
 
     items = [
         InconsistencyItem(

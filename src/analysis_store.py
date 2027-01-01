@@ -19,7 +19,8 @@ from src.exporter import export_csv, export_json
 from src.schemas import PipelineOutput
 
 logger = logging.getLogger(__name__)
-DEFAULT_STORE_DIR = Path("data/output/analyzed_history")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_STORE_DIR = PROJECT_ROOT / "data" / "output" / "analyzed_history"
 INDEX_FILENAME = "index.json"
 IMAGES_SUBDIR = "images"
 

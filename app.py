@@ -46,7 +46,7 @@ from src.ecommerce_assets import (
     format_image_for_offcorss,
     generate_controlled_visual_variations,
 )
-from src.exporter import export_csv
+from src.exporter import export_csv_to_bytes
 from src.hardware_selector import (
     detect_hardware_profile,
     install_recommended_model,
@@ -67,21 +67,29 @@ from src.schemas import (
     RangoEdadCatalogo,
     TipoManga,
 )
+from src.ui_components import (
+    build_offcorss_card_html as _build_offcorss_card_html,
+    render_chips as _render_chips,
+    render_offcorss_storefront_chrome as _render_offcorss_storefront_chrome,
+    render_palette_cards as _render_palette_cards,
+    render_severity_badge as _render_severity_badge,
+)
 from src.vision_cv import analyze_color_clusters, analyze_image_quality
 from src.vlm_inference import (
     DEFAULT_MODEL,
     DEFAULT_OLLAMA_URL,
     DEFAULT_VLM_IMAGE_MAX_SIZE,
     VLMCombinedOutput,
-    _detect_output_quality_issues,
     check_ollama_health,
+    detect_output_quality_issues as _detect_output_quality_issues,
     prepare_vlm_image_bundle,
     refine_vlm_with_error_feedback,
 )
 
-INPUT_DIR = Path("data/input")
-OUTPUT_DIR = Path("data/output")
-DOCS_DIR = Path("docs")
+PROJECT_ROOT = Path(__file__).resolve().parent
+INPUT_DIR = PROJECT_ROOT / "data" / "input"
+OUTPUT_DIR = PROJECT_ROOT / "data" / "output"
+DOCS_DIR = PROJECT_ROOT / "docs"
 PILOT_DOC_FILE = DOCS_DIR / "propuesta_piloto.md"
 
 STEP_UPLOAD = "1. Cargar fotos"
@@ -173,9 +181,52 @@ def _list_sample_images() -> List[Path]:
 
 
 def _output_to_csv_bytes(outputs: List[PipelineOutput]) -> bytes:
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        csv_path = export_csv(outputs, Path(tmp_dir) / "catalogo_export.csv")
-        return csv_path.read_bytes()
+    return export_csv_to_bytes(outputs)
+
+
+@st.cache_data(show_spinner=False, ttl=300)
+def _cached_hardware_profile():
+    return detect_hardware_profile()
+
+
+@st.cache_data(show_spinner=False, max_entries=32)
+def _cached_format_asset(
+    image_bytes: bytes,
+    sku: str,
+    preset_key: PresetKey,
+    fit_mode: FitMode,
+    bg_mode: BgMode,
+    margin_pct: float,
+    focal_y: float,
+    output_format: ExportFormat,
+    quality: int,
+    accent_rgb: Optional[Tuple[int, int, int]],
+) -> FormattedAsset:
+    return format_image_for_offcorss(
+        image_source=image_bytes,
+        sku=sku,
+        preset_key=preset_key,
+        fit_mode=fit_mode,
+        bg_mode=bg_mode,
+        margin_pct=margin_pct,
+        focal_y=focal_y,
+        output_format=output_format,
+        quality=quality,
+        accent_rgb=accent_rgb,
+    )
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def _cached_variations(
+    image_bytes: bytes,
+    sku: str,
+    dominant_rgb: Optional[Tuple[int, int, int]],
+) -> List[Tuple[str, str, FormattedAsset]]:
+    return generate_controlled_visual_variations(
+        image_source=image_bytes,
+        sku=sku,
+        dominant_rgb=dominant_rgb,
+    )
 
 
 def _has_alerts(output: PipelineOutput) -> bool:
@@ -188,289 +239,6 @@ def _alert_count(output: PipelineOutput) -> int:
     if rev is None:
         return 0
     return len(rev.errores_detectados)
-
-
-def _render_palette_cards(color_cv: ColorInfo) -> None:
-    """Renderiza la paleta cromática real extraída por visión computacional."""
-    swatches: List[ColorSwatch] = color_cv.paleta or [
-        ColorSwatch(
-            hex=color_cv.hex,
-            nombre_aproximado=color_cv.nombre_aproximado,
-            rgb=color_cv.rgb,
-            porcentaje=color_cv.porcentaje_dominante,
-        )
-    ]
-
-    for idx, swatch in enumerate(swatches):
-        name_safe = html.escape(swatch.nombre_aproximado)
-        hex_safe = html.escape(swatch.hex)
-        badge = " · Principal" if idx == 0 else ""
-        pct = max(0.0, min(100.0, swatch.porcentaje))
-        st.markdown(
-            f"""
-            <div style="
-                display:flex;
-                align-items:center;
-                gap:12px;
-                padding:8px 12px;
-                border:1px solid rgba(128,128,128,0.24);
-                border-radius:10px;
-                background:rgba(128,128,128,0.04);
-                margin-bottom:8px;
-            ">
-                <div style="
-                    width:34px;
-                    height:34px;
-                    border-radius:8px;
-                    background:{hex_safe};
-                    border:2px solid rgba(0,0,0,0.2);
-                    flex-shrink:0;
-                "></div>
-                <div style="flex:1;min-width:0;line-height:1.3;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                        <span style="font-weight:700;font-size:0.90rem;">{name_safe}{badge}</span>
-                        <span style="font-weight:700;font-size:0.82rem;opacity:0.85;">{pct:.1f}%</span>
-                    </div>
-                    <div style="font-family:monospace;font-size:0.78rem;opacity:0.8;">
-                        {hex_safe} · RGB({swatch.rgb[0]}, {swatch.rgb[1]}, {swatch.rgb[2]})
-                    </div>
-                    <div style="height:4px;border-radius:4px;background:rgba(128,128,128,0.18);margin-top:4px;overflow:hidden;">
-                        <div style="width:{pct:.1f}%;height:100%;background:{hex_safe};"></div>
-                    </div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-
-def _render_chips(items: List[str], bg: str = "rgba(25,118,210,0.12)") -> None:
-    if not items:
-        st.caption("—")
-        return
-    chips_html = " ".join(
-        f'<span style="display:inline-block;padding:3px 10px;margin:2px 5px 4px 0;'
-        f'border-radius:14px;background:{bg};font-size:0.84rem;">'
-        f"{html.escape(item)}</span>"
-        for item in items
-    )
-    st.markdown(chips_html, unsafe_allow_html=True)
-
-
-def _render_severity_badge(severidad: str) -> str:
-    colors = {
-        "ALTA": ("#D32F2F", "#FFEBEE"),
-        "MEDIA": ("#ED6C02", "#FFF3E0"),
-        "BAJA": ("#0288D1", "#E1F5FE"),
-    }
-    fg, bg = colors.get(severidad, ("#424242", "#EEEEEE"))
-    return (
-        f'<span style="background:{bg};color:{fg};font-weight:700;'
-        f'padding:2px 8px;border-radius:12px;font-size:0.76rem;">{html.escape(severidad)}</span>'
-    )
-
-
-def _build_offcorss_card_html(
-    data_uri: str,
-    eyebrow: str,
-    title: str,
-    price_regular: int,
-    discount_pct: int = 0,
-    sizes: Optional[List[str]] = None,
-    show_sizes_bar: bool = True,
-    show_quick_add: bool = True,
-    badge_tag: str = "",
-    highlight: bool = False,
-) -> str:
-    """Construye el HTML de una card fiel al diseño real de https://www.offcorss.com/."""
-    eyebrow_safe = html.escape((eyebrow or "MODA").upper())
-    title_safe = html.escape(title or "Prenda Infantil OFFCORSS")
-
-    sale_price = (
-        int(round(price_regular * (1.0 - discount_pct / 100.0) / 10.0) * 10)
-        if discount_pct > 0
-        else price_regular
-    )
-    price_now_str = format_cop_price(sale_price)
-    price_old_str = format_cop_price(price_regular)
-
-    discount_badge_html = ""
-    if discount_pct > 0:
-        discount_badge_html = (
-            f'<div style="position:absolute;top:14px;left:0;background:{OFFCORSS_BRAND["red_sale"]};'
-            f'color:#FFFFFF;font-size:12px;font-weight:700;padding:3px 10px;'
-            f'border-radius:0 8px 8px 0;letter-spacing:0.2px;z-index:3;">-{discount_pct}%</div>'
-        )
-
-    tag_html = ""
-    if badge_tag.strip():
-        tag_html = (
-            f'<div style="position:absolute;top:14px;right:10px;background:{OFFCORSS_BRAND["tag_green"]};'
-            f'color:#FFFFFF;font-size:10px;font-weight:700;padding:3px 8px;'
-            f'border-radius:6px;letter-spacing:0.4px;text-transform:uppercase;z-index:3;">'
-            f"{html.escape(badge_tag.strip())}</div>"
-        )
-
-    sizes_html = ""
-    if show_sizes_bar and sizes:
-        pills = []
-        for idx, sz in enumerate(sizes[:6]):
-            is_active = idx == 0
-            bg = OFFCORSS_BRAND["black"] if is_active else "rgba(255,255,255,0.92)"
-            fg = "#FFFFFF" if is_active else OFFCORSS_BRAND["dark_gray"]
-            pills.append(
-                f'<span style="background:{bg};color:{fg};font-size:10px;font-weight:600;'
-                f'padding:3px 7px;border-radius:999px;line-height:1;">{html.escape(sz)}</span>'
-            )
-        sizes_html = (
-            '<div style="position:absolute;left:10px;right:48px;bottom:10px;'
-            'display:flex;flex-wrap:wrap;gap:4px;z-index:3;">'
-            + "".join(pills)
-            + "</div>"
-        )
-
-    quick_add_html = ""
-    if show_quick_add:
-        quick_add_html = (
-            '<div title="Compra rápida" style="position:absolute;right:10px;bottom:10px;'
-            "width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.94);"
-            f'color:{OFFCORSS_BRAND["muted_gray"]};display:flex;align-items:center;'
-            'justify-content:center;font-size:20px;font-weight:400;line-height:1;'
-            'box-shadow:0 2px 6px rgba(0,0,0,0.08);z-index:3;">+</div>'
-        )
-
-    if discount_pct > 0:
-        price_html = (
-            f'<span style="font-size:15px;font-weight:600;color:{OFFCORSS_BRAND["red_sale"]};">'
-            f"{price_now_str}</span>"
-            f'<span style="font-size:13px;font-weight:400;color:{OFFCORSS_BRAND["muted_gray"]};'
-            f'text-decoration:line-through;">{price_old_str}</span>'
-        )
-    else:
-        price_html = (
-            f'<span style="font-size:15px;font-weight:600;color:{OFFCORSS_BRAND["dark_gray"]};">'
-            f"{price_now_str}</span>"
-        )
-
-    outline_style = (
-        f"outline:2px solid {OFFCORSS_BRAND['yellow']};outline-offset:6px;border-radius:10px;"
-        if highlight
-        else ""
-    )
-
-    return f"""
-    <div style="
-        font-family:'Plus Jakarta Sans','Segoe UI',sans-serif;
-        width:100%;
-        max-width:276px;
-        margin:0 auto;
-        background:transparent;
-        {outline_style}
-    ">
-        <div style="
-            position:relative;
-            width:100%;
-            aspect-ratio:2 / 3;
-            background:{OFFCORSS_BRAND['card_bg']};
-            border-radius:8px;
-            overflow:hidden;
-        ">
-            <img src="{data_uri}" alt="{title_safe}" style="
-                width:100%;
-                height:100%;
-                object-fit:cover;
-                display:block;
-            "/>
-            {discount_badge_html}
-            {tag_html}
-            {sizes_html}
-            {quick_add_html}
-        </div>
-        <div style="margin-top:8px;text-align:left;display:flex;flex-direction:column;gap:4px;">
-            <div style="
-                font-size:11px;
-                font-weight:500;
-                letter-spacing:0.5px;
-                text-transform:uppercase;
-                color:{OFFCORSS_BRAND['eyebrow_gray']};
-                line-height:1.2;
-            ">{eyebrow_safe}</div>
-            <div title="{title_safe}" style="
-                font-size:14px;
-                font-weight:400;
-                color:{OFFCORSS_BRAND['title_gray']};
-                white-space:nowrap;
-                overflow:hidden;
-                text-overflow:ellipsis;
-                line-height:1.35;
-            ">{title_safe}</div>
-            <div style="display:flex;align-items:baseline;gap:8px;margin-top:2px;">
-                {price_html}
-            </div>
-        </div>
-    </div>
-    """
-
-
-def _render_offcorss_storefront_chrome(active_category: str = "CATÁLOGO") -> None:
-    """Cabecera visual inspirada en offcorss.com para contextualizar la vitrina."""
-    cat_safe = html.escape(active_category.upper())
-    st.markdown(
-        f"""
-        <div style="
-            font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
-            border:1px solid {OFFCORSS_BRAND['border_light']};
-            border-radius:10px;
-            overflow:hidden;
-            margin-bottom:14px;
-            background:#FFFFFF;
-        ">
-            <div style="
-                background:{OFFCORSS_BRAND['tag_green']};
-                color:#FFFFFF;
-                text-align:center;
-                font-size:11px;
-                font-weight:600;
-                letter-spacing:0.5px;
-                padding:6px 12px;
-            ">VISTA PREVIA EN VITRINA · ESTÁNDAR OFFCORSS.COM (CARD 2:3 · 800×1200 · #F1F1F3)</div>
-            <div style="
-                display:flex;
-                align-items:center;
-                justify-content:space-between;
-                flex-wrap:wrap;
-                gap:12px;
-                padding:10px 16px;
-                background:#FFFFFF;
-            ">
-                <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-                    <span style="
-                        background:{OFFCORSS_BRAND['yellow']};
-                        color:#000000;
-                        font-weight:800;
-                        font-size:15px;
-                        letter-spacing:1px;
-                        padding:3px 9px;
-                        border-radius:6px;
-                    ">OFFCORSS</span>
-                    <span style="font-size:12px;font-weight:600;color:#1A1A1A;">BEBÉ</span>
-                    <span style="font-size:12px;font-weight:600;color:#1A1A1A;">NIÑA</span>
-                    <span style="font-size:12px;font-weight:600;color:#1A1A1A;">NIÑO</span>
-                    <span style="font-size:12px;font-weight:700;color:#000000;border-bottom:2px solid {OFFCORSS_BRAND['yellow']};padding-bottom:2px;">{cat_safe}</span>
-                </div>
-                <span style="
-                    background:{OFFCORSS_BRAND['yellow']};
-                    color:#000000;
-                    font-size:11px;
-                    font-weight:700;
-                    padding:4px 10px;
-                    border-radius:999px;
-                ">CATÁLOGO</span>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
 
 
 def _render_batch_navigator(show_table: bool = True, key_prefix: str = "nav") -> int:
@@ -587,7 +355,7 @@ def _render_batch_navigator(show_table: bool = True, key_prefix: str = "nav") ->
 
 def _render_step_upload(ollama_ok: bool, save_plot: bool) -> None:
     """Paso 1: Cargar 1 o varias fotografías y ejecutar extracción (+ ERP opcional)."""
-    hw_profile = detect_hardware_profile()
+    hw_profile = _cached_hardware_profile()
     hw_rec = recommend_model_for_hardware(hw_profile)
     rec_installed = check_ollama_health(ollama_url=DEFAULT_OLLAMA_URL, model=hw_rec.base_model)
     resolved_model, resolved_fb = resolve_active_ollama_model(
@@ -1011,6 +779,7 @@ def _render_step_review(ollama_ok: bool) -> None:
                             error_feedback=feedback_txt.strip(),
                             metadata=None,
                             calidad_cv=result.calidad_cv,
+                            visual_prior=result.clasificacion_visual,
                             model=refine_model,
                             ollama_url=DEFAULT_OLLAMA_URL,
                             subsample_collage_base64=ref_bundle.subsample_collage_base64,
@@ -1021,6 +790,7 @@ def _render_step_review(ollama_ok: bool) -> None:
                                 "catalogo": refined_vlm.catalogo,
                                 "metadata_enriquecida": refined_vlm.metadata_enriquecida,
                                 "evaluacion_foto": refined_vlm.evaluacion_foto,
+                                "confianza_extraccion": refined_vlm.confianza_extraccion or result.confianza_extraccion,
                                 "revision_automatica": AutoReviewReport(
                                     requiere_revision=False,
                                     nivel_alerta="OK",
@@ -1536,8 +1306,8 @@ def _render_step_ecommerce() -> None:
                 if len(result.color_cv.rgb) >= 3
                 else None
             )
-            asset: FormattedAsset = format_image_for_offcorss(
-                image_source=image_bytes,
+            asset: FormattedAsset = _cached_format_asset(
+                image_bytes=image_bytes,
                 sku=result.sku,
                 preset_key=preset_key,
                 fit_mode=fit_mode,
@@ -1587,24 +1357,35 @@ def _render_step_ecommerce() -> None:
                         key=f"{key_prefix}_dl_img",
                     )
                 with d2:
-                    zip_bytes, zip_name = build_ecommerce_zip_bundle(
-                        image_source=image_bytes,
-                        sku=result.sku,
-                        fit_mode=fit_mode,
-                        bg_mode=bg_mode,
-                        margin_pct=margin_pct,
-                        focal_y=focal_y,
-                        pipeline_output=result,
-                    )
-                    st.download_button(
-                        label="📦 Pack completo (.zip)",
-                        data=zip_bytes,
-                        file_name=zip_name,
-                        mime="application/zip",
+                    zip_cache_key = f"{key_prefix}_zip_{fit_mode}_{bg_mode}_{margin_pct:.1f}_{focal_y:.2f}"
+                    if st.session_state.get("last_zip_key") == zip_cache_key and st.session_state.get("last_zip_bytes"):
+                        st.download_button(
+                            label="⬇️ Descargar Pack (.zip)",
+                            data=st.session_state["last_zip_bytes"],
+                            file_name=str(st.session_state["last_zip_name"]),
+                            mime="application/zip",
+                            width="stretch",
+                            key=f"{key_prefix}_dl_zip_ready",
+                        )
+                    elif st.button(
+                        "📦 Preparar Pack (.zip)",
                         width="stretch",
-                        help="Incluye imagen 800×1200, HD 1600×2400 y ficha estructurada JSON/CSV.",
-                        key=f"{key_prefix}_dl_zip",
-                    )
+                        help="Genera bajo demanda el paquete con imagen 800×1200, HD 1600×2400 y ficha JSON/CSV.",
+                        key=f"{key_prefix}_prep_zip",
+                    ):
+                        zip_bytes, zip_name = build_ecommerce_zip_bundle(
+                            image_source=image_bytes,
+                            sku=result.sku,
+                            fit_mode=fit_mode,
+                            bg_mode=bg_mode,
+                            margin_pct=margin_pct,
+                            focal_y=focal_y,
+                            pipeline_output=result,
+                        )
+                        st.session_state["last_zip_key"] = zip_cache_key
+                        st.session_state["last_zip_bytes"] = zip_bytes
+                        st.session_state["last_zip_name"] = zip_name
+                        st.rerun()
     elif view_mode == "risks":
         # Función 4: Validación visual controlada + evaluación automática de riesgos y límites del modelo de imagen
         risk_report = evaluate_visual_model_risks(result)
@@ -1645,8 +1426,8 @@ def _render_step_ecommerce() -> None:
                 "Transformaciones 100% deterministas en CPU (<0.3 s): preservan intactos costuras, "
                 "estampados, tipografía y color RGB real de la prenda."
             )
-            variations = generate_controlled_visual_variations(
-                image_source=image_bytes,
+            variations = _cached_variations(
+                image_bytes=image_bytes,
                 sku=result.sku,
                 dominant_rgb=dom_rgb,
             )
@@ -1679,7 +1460,7 @@ def _render_step_ecommerce() -> None:
                     ">
                         <div style="display:flex;justify-content:space-between;align-items:center;">
                             <strong>{html.escape(risk.categoria)}</strong>
-                            <span style="font-size:0.82rem;font-weight:700;">{sev_badge_map.get(risk.nivel, risk.nivel)}</span>
+                            <span style="font-size:0.82rem;font-weight:700;">{html.escape(sev_badge_map.get(risk.nivel, risk.nivel))}</span>
                         </div>
                         <div style="font-size:0.88rem;margin-top:5px;">
                             <b>Riesgo:</b> {html.escape(risk.riesgo)}<br/>

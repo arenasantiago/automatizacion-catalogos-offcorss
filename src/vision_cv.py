@@ -113,9 +113,12 @@ def _extract_border_pixels(arr: np.ndarray) -> np.ndarray:
     ).astype(np.float32)
 
 
-def _estimate_background_rgb(arr: np.ndarray) -> np.ndarray:
+def estimate_background_rgb(arr: np.ndarray) -> np.ndarray:
     """Estima el color de fondo de estudio usando la mediana de los bordes de la imagen."""
     return np.median(_extract_border_pixels(arr), axis=0).astype(np.float32)
+
+
+_estimate_background_rgb = estimate_background_rgb
 
 
 def _merge_similar_clusters(

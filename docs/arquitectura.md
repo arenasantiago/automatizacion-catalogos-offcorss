@@ -10,8 +10,8 @@ Construir un pipeline multimodal **100% local** (sin APIs externas de pago ni se
 ```mermaid
 flowchart TD
     A["Entrada: Foto(s) de prenda\n(+ ERP opcional)"] --> B["1. ingestion.py\nValidación, RGB y SKU"]
-    B --> C["2. vision_cv.py (CPU <0.2s)\nPaleta K-Means/HSV · Calidad técnica\nRecorte de fondo · 3 zonas CV (Sup/Med/Inf)"]
-    B --> C2["2b. visual_classifier.py (CPU <0.6s)\nFashionCLIP zero-shot local\nPrenda · Conjunto · Manga · Toma · Edad"]
+    B --> C["2. vision_cv.py (CPU <0.2s)\nPillow + NumPy + scikit-learn K-Means\nCalidad técnica · Recorte · 3 zonas CV"]
+    B --> C2["2b. visual_classifier.py (CPU opcional)\nFashionCLIP zero-shot (0.2-0.6s inferencia)\nPrenda · Conjunto · Manga · Toma · Edad"]
     C --> D["3. vlm_inference.py (Ollama)\nFoto nítida recortada (672px) + CV + FashionCLIP\nOrden cognitivo: observacion -> metadata -> foto -> copy"]
     C2 --> D
     D --> E["Índice Híbrido de Confianza\n25% VLM + 35% FashionCLIP + 40% Reglas"]
@@ -27,7 +27,7 @@ flowchart TD
 2. **`ingestion.py`:** Descubrimiento de imágenes, generación de SKU, validación de resolución/formato y normalización RGB.
 3. **`vision_cv.py`:** Paleta cromática determinista (Pillow + NumPy + `scikit-learn` K-Means en RGB + reglas HSV para acromáticos), métricas de calidad técnica (resolución, nitidez Laplaciana, brillo, fondo uniforme), recorte inteligente del fondo (`smart_crop_garment`) y submuestreo cromático en 3 zonas verticales (`superior`, `media`, `inferior`).
 4. **`visual_classifier.py`:** Clasificador zero-shot 100% local opcional en CPU con **`patrickjohncyh/fashion-clip`** en subproceso aislado (libera 100% de la RAM de PyTorch antes de invocar Ollama; inferencia `0.2–0.6 s` + carga del proceso). Entrega probabilidades reales para tipo de prenda, 1 pieza vs. conjunto, tipo de manga, modalidad fotográfica (`con modelo` vs. `fondo plano / prenda sola`) y rango de edad.
-5. **`vlm_inference.py`:** Invoca Ollama (`/api/chat`) con **Structured Outputs en orden cognitivo** (`observacion_visual` → `metadata_enriquecida` → `evaluacion_foto` → `catalogo`), anclado en Color CV + FashionCLIP. Incluye `num_ctx=4096` con auto-ajuste dinámico, `repeat_penalty=1.15`, normalizador de anglicismos en español OFFCORSS, índice híbrido de confianza y enrutador en cascada a `--fallback-model`.
+5. **`ollama_client.py`, `text_sanitizer.py` y `vlm_inference.py`:** Arquitectura desacoplada por responsabilidad: cliente HTTP unificado de Ollama (auto-ajuste de `num_ctx`, fallback HTTP 400 y recuperación ante truncado), saneamiento en español OFFCORSS + índice híbrido de confianza, e inferencia con **Structured Outputs en orden cognitivo** (`observacion_visual` → `metadata_enriquecida` → `evaluacion_foto` → `catalogo`).
 6. **`validator.py` y `review_models.py`:** Validación determinista contra ERP + roles de revisión con el VLM local (auto-verificador opcional, Auditor Visual y Detector de Inconsistencias; configurables con modelos separados cuando hay GPU).
 7. **`hardware_selector.py`, `model_factory.py` + `models_config/`:** Detección automática de CPU/RAM/GPU, instalación del modelo óptimo en Ollama y creación de instancias derivadas (`offcorss-vision:latest`, `offcorss-auditor:latest`) compartiendo pesos base sin duplicar disco.
 8. **`ecommerce_assets.py`:** Formateador estándar VTEX `offcorss.com` (`800×1200` card `2:3`, `1600×2400` PDP HD, fondo `#F1F1F3`, WebP/ZIP), 3 variaciones deterministas de encuadre/lienzo exterior y evaluador de riesgos/límites del modelo de imagen.

@@ -46,7 +46,7 @@ def _normalize_to_rgb(img: Image.Image) -> Image.Image:
     return img.convert("RGB")
 
 
-def _resize_preserving_aspect(img: Image.Image, max_size: int = DEFAULT_MAX_SIZE) -> Image.Image:
+def resize_preserving_aspect(img: Image.Image, max_size: int = DEFAULT_MAX_SIZE) -> Image.Image:
     """Redimensiona la imagen si algún lado supera `max_size`, sin distorsionar proporción."""
     width, height = img.size
     if max(width, height) <= max_size:
@@ -55,6 +55,11 @@ def _resize_preserving_aspect(img: Image.Image, max_size: int = DEFAULT_MAX_SIZE
     scale = max_size / float(max(width, height))
     new_size = (max(1, round(width * scale)), max(1, round(height * scale)))
     return img.resize(new_size, Image.Resampling.LANCZOS)
+
+
+# Alias públicos y compatibles
+normalize_to_rgb = _normalize_to_rgb
+_resize_preserving_aspect = resize_preserving_aspect
 
 
 def encode_image_to_base64(img: Image.Image, quality: int = 90) -> str:
@@ -68,8 +73,9 @@ def ingest_image(
     image_path: str | Path,
     max_size: int = DEFAULT_MAX_SIZE,
     min_dimension: int = MIN_DIMENSION,
+    encode_base64: bool = True,
 ) -> IngestedImage:
-    """Valida, normaliza a RGB, redimensiona (máx. 768px) y codifica en Base64 una imagen."""
+    """Valida, normaliza a RGB, redimensiona (máx. 768px) y opcionalmente codifica en Base64."""
     path = Path(image_path)
     if not path.is_file():
         raise FileNotFoundError(f"No se encontró la imagen: {path}")
@@ -92,12 +98,12 @@ def ingest_image(
                     f"Mínimo requerido: {min_dimension}px por lado."
                 )
 
-            rgb_img = _normalize_to_rgb(raw_img)
-            resized_img = _resize_preserving_aspect(rgb_img, max_size=max_size)
+            rgb_img = normalize_to_rgb(raw_img)
+            resized_img = resize_preserving_aspect(rgb_img, max_size=max_size)
     except UnidentifiedImageError as exc:
         raise ValueError(f"El archivo no es una imagen válida o está corrupto: {path}") from exc
 
-    b64 = encode_image_to_base64(resized_img)
+    b64 = encode_image_to_base64(resized_img) if encode_base64 else ""
     return IngestedImage(
         path=path,
         original_size=original_size,

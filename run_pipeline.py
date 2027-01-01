@@ -83,8 +83,8 @@ def process_image(
     )
     has_erp = metadata is not None and metadata.has_erp_metadata()
 
-    # 1. Ingesta para CV (máx. 768px)
-    ingested_cv = ingest_image(img_path)
+    # 1. Ingesta para CV (máx. 768px, sin codificar Base64 redundante)
+    ingested_cv = ingest_image(img_path, encode_base64=False)
 
     # 2. Visión determinista: paleta cromática completa (K-Means + HSV) + calidad de foto
     analysis = analyze_color_clusters(ingested_cv.image)
@@ -117,6 +117,7 @@ def process_image(
         ingested_cv.image,
         max_size=DEFAULT_VLM_IMAGE_MAX_SIZE,
         include_three_zone_subsamples=bool(use_three_zone_subsamples and resolved_fallback),
+        compute_zone_subsamples=use_three_zone_subsamples,
     )
     vlm_result = run_vlm_inference(
         image_base64=vlm_bundle.primary_base64,

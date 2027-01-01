@@ -20,15 +20,15 @@ from typing import Dict, List, Literal, Optional, Tuple
 import numpy as np
 from PIL import Image, ImageOps
 
-from src.exporter import export_csv
-from src.ingestion import _normalize_to_rgb
+from src.exporter import export_csv_to_bytes
+from src.ingestion import normalize_to_rgb
 from src.schemas import (
     CreativePolicyLevel,
     PipelineOutput,
     VisualModelRiskReport,
     VisualRiskItem,
 )
-from src.vision_cv import _estimate_background_rgb, rgb_to_hex
+from src.vision_cv import estimate_background_rgb, rgb_to_hex
 
 # Tokens visuales verificados en https://www.offcorss.com/
 OFFCORSS_BRAND = {
@@ -130,7 +130,7 @@ def _resolve_background_rgb(
         )
 
     arr = np.asarray(rgb_img, dtype=np.uint8)
-    est = _estimate_background_rgb(arr)
+    est = estimate_background_rgb(arr)
     # Si el fondo estimado es muy oscuro/saturado (ej. foto exterior), preferir gris estudio OFFCORSS
     if float(np.mean(est)) < 185.0:
         return OFFCORSS_CARD_BG_RGB
@@ -165,7 +165,7 @@ def format_image_for_offcorss(
             opened.load()
             raw = opened.copy()
 
-    rgb_img = _normalize_to_rgb(raw)
+    rgb_img = normalize_to_rgb(raw)
     preset = OFFCORSS_PRESETS[preset_key]
     target_w, target_h = preset.width, preset.height
     bg_rgb = _resolve_background_rgb(rgb_img, bg_mode=bg_mode, accent_rgb=accent_rgb)
@@ -299,11 +299,10 @@ def build_ecommerce_zip_bundle(
                 f"ficha/{safe_sku}_catalogo.json",
                 json.dumps(pipeline_output.model_dump(), ensure_ascii=False, indent=2),
             )
-            import tempfile
-
-            with tempfile.TemporaryDirectory() as tmp_dir:
-                csv_path = export_csv([pipeline_output], Path(tmp_dir) / f"{safe_sku}_catalogo.csv")
-                zf.writestr(f"ficha/{safe_sku}_catalogo.csv", csv_path.read_bytes())
+            zf.writestr(
+                f"ficha/{safe_sku}_catalogo.csv",
+                export_csv_to_bytes([pipeline_output]),
+            )
 
     return zip_buf.getvalue(), f"{safe_sku}_pack_offcorss.zip"
 

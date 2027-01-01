@@ -45,7 +45,7 @@ streamlit run app.py
 
 - **Paso 1 · Cargar fotos:** sube una o varias prendas (o usa las muestras reales en `data/input/`), previsualiza color/calidad CV al instante y lanza el análisis.
 - **Paso 2 · Metadata y revisión:** muestra la ficha completa, **Confianza híbrida**, **Tiempo de consulta**, lectura de **FashionCLIP**, alertas de auto-verificación, edición manual y retroalimentación guiada al modelo.
-- **Paso 3 · Vista E-Commerce:** 3 pestañas — *Card ajustada y descarga* (`800×1200`, `1600×2400`, `.zip`), *Vista en vitrina offcorss.com* y **`🛡️ Variaciones controladas, riesgos y límites`** (3 fondos deterministas + política creativa y límites del modelo de imagen).
+- **Paso 3 · Vista E-Commerce:** 3 pestañas — *Card ajustada y descarga* (`800×1200`, `1600×2400`, `.zip` bajo demanda), *Vista en vitrina offcorss.com* y **`🛡️ Variaciones controladas, riesgos y límites`** (3 variaciones deterministas de encuadre/lienzo + política creativa y límites del modelo de imagen).
 - **Paso 4 · Decisión y catálogo:** aprueba o manda a revisión humana, persiste el historial en `data/output/analyzed_history/` y exporta el lote listo para VTEX/PIM.
 
 ### 2. Línea de comandos (`run_pipeline.py`)
@@ -70,7 +70,7 @@ python run_pipeline.py --metadata data/input/metadata_input_ejemplo.json --ai-re
 python -m unittest discover -s tests -v
 ```
 
-*(45 pruebas unitarias y de integración deterministas cubriendo ingesta, CV/color, selector y configuración por hardware, orden cognitivo VLM, FashionCLIP anchoring, normalización al español, enrutamiento por confianza, validación ERP, auditoría IA, variaciones controladas, riesgos/límites y persistencia.)*
+*(48 pruebas unitarias y de integración deterministas cubriendo ingesta, CV/color, cliente HTTP Ollama y resiliencia, selector por hardware, orden cognitivo VLM, FashionCLIP anchoring, normalización al español, enrutamiento por confianza, validación ERP, auditoría IA, variaciones controladas, riesgos/límites y persistencia.)*
 
 ## Escenarios de muestra incluidos (`data/input/` — 6 prendas reales)
 
@@ -84,7 +84,7 @@ python -m unittest discover -s tests -v
 ## Documentación entregable (`docs/`)
 
 - **[docs/arquitectura.md](docs/arquitectura.md)** — Arquitectura híbrida 100% local, flujo, decisiones técnicas y análisis de riesgos/límites del modelo de imagen.
-- **[docs/historia_y_decisiones.md](docs/historia_y_decisiones.md)** — Crónica de desarrollo Gitflow (22–31 dic), pivote al cuello de botella real, prueba/error y escalamiento por hardware (~5 min en CPU → ~2 s con GPU dedicada).
+- **[docs/historia_y_decisiones.md](docs/historia_y_decisiones.md)** — Crónica de desarrollo Gitflow (22–31 dic), pivote al cuello de botella real, prueba/error y escalamiento por hardware (~6 min en CPU → ~3–8 s con GPU dedicada).
 - **[docs/propuesta_piloto.md](docs/propuesta_piloto.md)** — Hoja de ruta ejecutable del piloto interno de **2 semanas (10 días hábiles)**, KPIs Go/No-Go y Fase 2 on-premise.
 
 ## Estructura del proyecto
@@ -97,10 +97,14 @@ python -m unittest discover -s tests -v
 - `src/ingestion.py` — Descubrimiento de imágenes, normalización RGB y SKU automático.
 - `src/vision_cv.py` — Paleta K-Means (Pillow + NumPy + `scikit-learn`), calidad técnica, recorte de fondo y 3 submuestreos de zona.
 - `src/visual_classifier.py` — Clasificador zero-shot local opcional **FashionCLIP** en subproceso aislado para gestión segura de RAM.
-- `src/vlm_inference.py` — Inferencia Ollama en orden cognitivo, saneamiento 100% español, índice híbrido de confianza y enrutador a respaldo.
+- `src/ollama_client.py` — Cliente HTTP unificado de Ollama (healthcheck, JSON Schema, auto-ajuste de contexto y recuperación ante truncado).
+- `src/text_sanitizer.py` — Normalizador 100% español OFFCORSS, detector de bucles/alucinaciones e índice híbrido de confianza.
+- `src/vlm_inference.py` — Inferencia Ollama en orden cognitivo, preparación de imagen, enrutador a respaldo y refinamiento conversacional.
+- `src/ui_components.py` — Componentes HTML/CSS desacoplados para la interfaz Streamlit (100% fuentes locales).
 - `src/validator.py` — Validación determinista opcional ERP vs. visión (`SIN_METADATA`, `OK`, `REVISAR`).
 - `src/review_models.py` — Roles de revisión con el VLM local: auto-verificador opcional en UI + Auditor Visual y Detector de Inconsistencias ERP.
 - `src/model_factory.py` & `models_config/` — Fábrica y `Modelfile`s de instancias derivadas (`offcorss-vision:latest`, `offcorss-auditor:latest`).
 - `src/ecommerce_assets.py` — Formateador VTEX (`800×1200`, `1600×2400`, `.zip`), 3 variaciones deterministas de encuadre/lienzo y evaluador de riesgos/límites visuales.
-- `src/analysis_store.py` & `src/exporter.py` — Persistencia local y exportación JSON/CSV/Markdown.
-- `tests/` — Suite de 45 pruebas automatizadas.
+- `src/analysis_store.py` & `src/exporter.py` — Persistencia local y exportación en memoria/disco JSON/CSV/Markdown.
+- `data/output/` — Outputs reales reproducibles (`catalogo_output.json`, `catalogo_output.csv`, `revision_humana.md`) de los 3 escenarios representativos (incluyendo auditoría de inconsistencias ERP).
+- `tests/` — Suite de 48 pruebas automatizadas.

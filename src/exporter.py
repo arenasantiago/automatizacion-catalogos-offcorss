@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import csv
+import io
 import json
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
 from src.schemas import PipelineOutput, ProductInputMetadata
+from src.validator import SEVERITY_ORDER
 
-SEVERITY_RANK = {"ALTA": 3, "MEDIA": 2, "BAJA": 1}
+SEVERITY_RANK = SEVERITY_ORDER
 
 
 def _max_severity(item: PipelineOutput) -> str:
@@ -42,11 +44,8 @@ def export_json(outputs: Sequence[PipelineOutput], output_path: str | Path) -> P
     return path
 
 
-def export_csv(outputs: Sequence[PipelineOutput], output_path: str | Path) -> Path:
-    """Exporta una tabla plana enriquecida lista para Excel / ERP / PIM (UTF-8 con BOM)."""
-    path = Path(output_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-
+def export_csv_to_bytes(outputs: Sequence[PipelineOutput]) -> bytes:
+    """Serializa la tabla plana enriquecida en memoria (UTF-8 con BOM) sin archivos temporales."""
     fieldnames = [
         "sku",
         "image_file",
@@ -110,112 +109,120 @@ def export_csv(outputs: Sequence[PipelineOutput], output_path: str | Path) -> Pa
         "tiempo_inferencia_seg",
     ]
 
-    with path.open("w", encoding="utf-8-sig", newline="") as csv_file:
-        writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
-        writer.writeheader()
-        for item in outputs:
-            enr = item.metadata_enriquecida
-            cal_cv = item.calidad_cv
-            ev_foto = item.evaluacion_foto
-            photo_obs: List[str] = []
-            if cal_cv is not None:
-                photo_obs.extend(cal_cv.observaciones)
-            if ev_foto is not None:
-                photo_obs.extend(ev_foto.observaciones)
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=fieldnames)
+    writer.writeheader()
+    for item in outputs:
+        enr = item.metadata_enriquecida
+        cal_cv = item.calidad_cv
+        ev_foto = item.evaluacion_foto
+        photo_obs: List[str] = []
+        if cal_cv is not None:
+            photo_obs.extend(cal_cv.observaciones)
+        if ev_foto is not None:
+            photo_obs.extend(ev_foto.observaciones)
 
-            aud_ia = item.validacion.auditoria_visual_ia
-            inc_ia = item.validacion.analisis_inconsistencias_ia
-            rev_auto = item.revision_automatica
-            conf_ext = item.confianza_extraccion
-            clip_vis = item.clasificacion_visual
-            zonas_txt = " | ".join(
-                f"{z.zona}:{z.color_dominante}({z.porcentaje_dominante:.0f}%)"
-                for z in item.submuestreos_zonas
-            )
+        aud_ia = item.validacion.auditoria_visual_ia
+        inc_ia = item.validacion.analisis_inconsistencias_ia
+        rev_auto = item.revision_automatica
+        conf_ext = item.confianza_extraccion
+        clip_vis = item.clasificacion_visual
+        zonas_txt = " | ".join(
+            f"{z.zona}:{z.color_dominante}({z.porcentaje_dominante:.0f}%)"
+            for z in item.submuestreos_zonas
+        )
 
-            writer.writerow(
-                {
-                    "sku": item.sku,
-                    "image_file": item.image_file,
-                    "modo_entrada": item.modo_entrada,
-                    "estado_validacion": item.validacion.estado,
-                    "requiere_revision_humana": item.validacion.requiere_revision_humana,
-                    "prioridad_revision": item.validacion.prioridad_revision,
-                    "severidad_maxima": _max_severity(item),
-                    "num_inconsistencias": len(item.validacion.inconsistencias),
-                    "resumen_validacion": item.validacion.resumen,
-                    "auditoria_visual_coincide": (
-                        aud_ia.coincide_con_imagen if aud_ia is not None else ""
-                    ),
-                    "auditoria_visual_confianza": (
-                        aud_ia.confianza if aud_ia is not None else ""
-                    ),
-                    "contradicciones_sutiles_ia": (
-                        " | ".join(inc_ia.contradicciones_sutiles) if inc_ia is not None else ""
-                    ),
-                    "acciones_revision_humana": " | ".join(item.validacion.acciones_revision_humana),
-                    "modelo_auditor_visual": aud_ia.modelo_usado if aud_ia is not None else "",
-                    "modelo_detector_inconsistencias": (
-                        inc_ia.modelo_usado if inc_ia is not None else ""
-                    ),
-                    "revision_automatica_nivel": rev_auto.nivel_alerta if rev_auto is not None else "",
-                    "revision_automatica_resumen": rev_auto.resumen_alerta if rev_auto is not None else "",
-                    "revision_automatica_errores": (
-                        " | ".join(
-                            f"{e.campo}: {e.valor_actual} -> {e.mejora_sugerida}"
-                            for e in rev_auto.errores_detectados
-                        )
-                        if rev_auto is not None
-                        else ""
-                    ),
-                    "nombre_comercial": item.catalogo.nombre_comercial,
-                    "descripcion_corta": item.catalogo.descripcion_corta,
-                    "atributos_destacados": " | ".join(item.catalogo.atributos_destacados),
-                    "bullets": " | ".join(item.catalogo.bullets),
-                    "palabras_clave_seo": " | ".join(item.catalogo.palabras_clave_seo),
-                    "tipo_prenda": enr.tipo_prenda,
-                    "linea": enr.linea,
-                    "es_conjunto": enr.es_conjunto,
-                    "piezas_detectadas": " | ".join(enr.piezas_detectadas),
-                    "genero_sugerido": enr.genero_sugerido,
-                    "rango_edad_sugerido": enr.rango_edad_sugerido,
-                    "tipo_manga": enr.tipo_manga,
-                    "tipo_cuello": enr.tipo_cuello,
-                    "silueta_fit": enr.silueta_fit,
-                    "estampado_patron": enr.estampado_patron,
-                    "detalles_visibles": " | ".join(enr.detalles_visibles),
-                    "estilo": enr.estilo,
-                    "ocasion_de_uso": enr.ocasion_de_uso,
-                    "temporada": enr.temporada,
-                    "color_dominante_vlm": enr.color_dominante,
-                    "colores_secundarios": " | ".join(enr.colores_secundarios),
-                    "sugerencia_combinacion": enr.sugerencia_combinacion,
-                    "color_cv_nombre": item.color_cv.nombre_aproximado,
-                    "color_cv_hex": item.color_cv.hex,
-                    "color_cv_pct": item.color_cv.porcentaje_dominante,
-                    "paleta_cv": _format_palette_csv(item),
-                    "calidad_foto_cv": cal_cv.nivel_calidad if cal_cv else "",
-                    "resolucion_foto": cal_cv.resolucion if cal_cv else "",
-                    "fondo_uniforme_cv": cal_cv.fondo_uniforme if cal_cv else "",
-                    "tipo_toma": ev_foto.tipo_toma if ev_foto else "",
-                    "encuadre_foto": ev_foto.encuadre if ev_foto else "",
-                    "calidad_foto_vlm": ev_foto.calidad_ecommerce if ev_foto else "",
-                    "observaciones_foto": " | ".join(photo_obs),
-                    "confianza_extraccion": conf_ext.indice_confianza if conf_ext is not None else "",
-                    "nivel_confianza_extraccion": conf_ext.nivel_confianza if conf_ext is not None else "",
-                    "fallback_activado": conf_ext.fallback_activado if conf_ext is not None else "",
-                    "estrategia_extraccion": conf_ext.estrategia_usada if conf_ext is not None else "",
-                    "submuestreos_zonas": zonas_txt,
-                    "clip_prenda": (
-                        f"{clip_vis.tipo_prenda_top} ({clip_vis.linea_sugerida})"
-                        if clip_vis is not None
-                        else ""
-                    ),
-                    "clip_confianza": clip_vis.confianza_global if clip_vis is not None else "",
-                    "modelo_usado": item.modelo_usado,
-                    "tiempo_inferencia_seg": item.tiempo_inferencia_seg,
-                }
-            )
+        writer.writerow(
+            {
+                "sku": item.sku,
+                "image_file": item.image_file,
+                "modo_entrada": item.modo_entrada,
+                "estado_validacion": item.validacion.estado,
+                "requiere_revision_humana": item.validacion.requiere_revision_humana,
+                "prioridad_revision": item.validacion.prioridad_revision,
+                "severidad_maxima": _max_severity(item),
+                "num_inconsistencias": len(item.validacion.inconsistencias),
+                "resumen_validacion": item.validacion.resumen,
+                "auditoria_visual_coincide": (
+                    aud_ia.coincide_con_imagen if aud_ia is not None else ""
+                ),
+                "auditoria_visual_confianza": (
+                    aud_ia.confianza if aud_ia is not None else ""
+                ),
+                "contradicciones_sutiles_ia": (
+                    " | ".join(inc_ia.contradicciones_sutiles) if inc_ia is not None else ""
+                ),
+                "acciones_revision_humana": " | ".join(item.validacion.acciones_revision_humana),
+                "modelo_auditor_visual": aud_ia.modelo_usado if aud_ia is not None else "",
+                "modelo_detector_inconsistencias": (
+                    inc_ia.modelo_usado if inc_ia is not None else ""
+                ),
+                "revision_automatica_nivel": rev_auto.nivel_alerta if rev_auto is not None else "",
+                "revision_automatica_resumen": rev_auto.resumen_alerta if rev_auto is not None else "",
+                "revision_automatica_errores": (
+                    " | ".join(
+                        f"{e.campo}: {e.valor_actual} -> {e.mejora_sugerida}"
+                        for e in rev_auto.errores_detectados
+                    )
+                    if rev_auto is not None
+                    else ""
+                ),
+                "nombre_comercial": item.catalogo.nombre_comercial,
+                "descripcion_corta": item.catalogo.descripcion_corta,
+                "atributos_destacados": " | ".join(item.catalogo.atributos_destacados),
+                "bullets": " | ".join(item.catalogo.bullets),
+                "palabras_clave_seo": " | ".join(item.catalogo.palabras_clave_seo),
+                "tipo_prenda": enr.tipo_prenda,
+                "linea": enr.linea,
+                "es_conjunto": enr.es_conjunto,
+                "piezas_detectadas": " | ".join(enr.piezas_detectadas),
+                "genero_sugerido": enr.genero_sugerido,
+                "rango_edad_sugerido": enr.rango_edad_sugerido,
+                "tipo_manga": enr.tipo_manga,
+                "tipo_cuello": enr.tipo_cuello,
+                "silueta_fit": enr.silueta_fit,
+                "estampado_patron": enr.estampado_patron,
+                "detalles_visibles": " | ".join(enr.detalles_visibles),
+                "estilo": enr.estilo,
+                "ocasion_de_uso": enr.ocasion_de_uso,
+                "temporada": enr.temporada,
+                "color_dominante_vlm": enr.color_dominante,
+                "colores_secundarios": " | ".join(enr.colores_secundarios),
+                "sugerencia_combinacion": enr.sugerencia_combinacion,
+                "color_cv_nombre": item.color_cv.nombre_aproximado,
+                "color_cv_hex": item.color_cv.hex,
+                "color_cv_pct": item.color_cv.porcentaje_dominante,
+                "paleta_cv": _format_palette_csv(item),
+                "calidad_foto_cv": cal_cv.nivel_calidad if cal_cv else "",
+                "resolucion_foto": cal_cv.resolucion if cal_cv else "",
+                "fondo_uniforme_cv": cal_cv.fondo_uniforme if cal_cv else "",
+                "tipo_toma": ev_foto.tipo_toma if ev_foto else "",
+                "encuadre_foto": ev_foto.encuadre if ev_foto else "",
+                "calidad_foto_vlm": ev_foto.calidad_ecommerce if ev_foto else "",
+                "observaciones_foto": " | ".join(photo_obs),
+                "confianza_extraccion": conf_ext.indice_confianza if conf_ext is not None else "",
+                "nivel_confianza_extraccion": conf_ext.nivel_confianza if conf_ext is not None else "",
+                "fallback_activado": conf_ext.fallback_activado if conf_ext is not None else "",
+                "estrategia_extraccion": conf_ext.estrategia_usada if conf_ext is not None else "",
+                "submuestreos_zonas": zonas_txt,
+                "clip_prenda": (
+                    f"{clip_vis.tipo_prenda_top} ({clip_vis.linea_sugerida})"
+                    if clip_vis is not None
+                    else ""
+                ),
+                "clip_confianza": clip_vis.confianza_global if clip_vis is not None else "",
+                "modelo_usado": item.modelo_usado,
+                "tiempo_inferencia_seg": item.tiempo_inferencia_seg,
+            }
+        )
+    return buf.getvalue().encode("utf-8-sig")
+
+
+def export_csv(outputs: Sequence[PipelineOutput], output_path: str | Path) -> Path:
+    """Exporta una tabla plana enriquecida lista para Excel / ERP / PIM (UTF-8 con BOM)."""
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(export_csv_to_bytes(outputs))
     return path
 
 

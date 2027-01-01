@@ -14,7 +14,7 @@ Validar en un piloto ágil y controlado de **2 semanas (10 días hábiles)** cu�
 
 ```mermaid
 flowchart LR
-    A["1. Cargar fotos\n(1 o varias prendas)"] --> B["Motor Local 100% Privado\nCV 3 zonas + FashionCLIP (<0.3s)\n+ Ollama VLM (orden cognitivo)"]
+    A["1. Cargar fotos\n(1 o varias prendas)"] --> B["Motor Local 100% Privado\nCV 3 zonas + FashionCLIP (0.2-0.6s)\n+ Ollama VLM (orden cognitivo)"]
     B --> C["2. Metadata y Revisión\nÍndice Confianza · Tiempo consulta\nAuto-verificación · Retroalimentación"]
     C --> D["3. Vista E-Commerce\nCard 800x1200 · Vitrina offcorss.com\n3 Variaciones + Riesgos y Límites"]
     D --> E["4. Decisión y Catálogo\nAprobar / Revisión humana\nExportar ZIP / WebP / CSV / JSON"]
@@ -46,7 +46,7 @@ flowchart LR
 | **Clasificación visual local** | Precisión estructural en CPU (`FashionCLIP`: prenda, conjunto, manga, toma) | **6/6 prendas reales (100%) · inferencia `0.2–0.6 s`** | **≥ 90%** en lote piloto |
 | **Calidad editorial** | Fichas en español OFFCORSS aceptadas con edición nula o menor | Validado con normalizador + orden cognitivo | **≥ 80%** |
 | **Estándar E-Commerce** | Imágenes conformes a `800×1200` (`2:3`), WebP `≤ 300 KB` y 0% distorsión | **100%** automatizado (`< 0.3 s/imagen`) | **100%** |
-| **Auditoría de inconsistencias** | Detección de discrepancias críticas (`ALTA`: color, línea, conjunto) | Verificado en suite (**45/45 tests OK**) | **≥ 90%** de detección |
+| **Auditoría de inconsistencias** | Detección de discrepancias críticas (`ALTA`: color, línea, conjunto) | Verificado en suite (**48/48 tests OK**) | **≥ 90%** de detección |
 | **Privacidad y cumplimiento** | Fotografías enviadas a APIs externas / uso indebido de IA generativa en menores | **0% nube · 100% bloqueo en fotos con menores** | **0%** fugas y **0** incidentes legales |
 
 ---
