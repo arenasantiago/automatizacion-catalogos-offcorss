@@ -1,0 +1,5 @@
+# Dependencias opcionales para activar FashionCLIP zero-shot local en CPU
+# En Windows CPU se recomienda instalar PyTorch CPU primero:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.5.0
+transformers>=4.45.0

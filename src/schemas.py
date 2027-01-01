@@ -41,8 +41,6 @@ FieldAuditStatus = Literal["CORRECTO", "INCONSISTENTE", "NO_VERIFICABLE"]
 
 ReviewPriority = Literal["NINGUNA", "NORMAL", "URGENTE"]
 
-ProposalStatus = Literal["PROPUESTO", "APROBADO", "REQUIERE_AJUSTES"]
-
 AlertLevel = Literal["OK", "VERIFICAR", "CRITICO"]
 
 CreativePolicyLevel = Literal[
@@ -392,34 +390,6 @@ class ValidationResult(BaseModel):
     auditoria_visual_ia: Optional[VisualMetadataAudit] = None
     analisis_inconsistencias_ia: Optional[InconsistencyModelReport] = None
     acciones_revision_humana: List[str] = Field(default_factory=list)
-
-
-class CatalogProposal(BaseModel):
-    """Propuesta de alta al catálogo e-commerce OFFCORSS generada desde la Vista E-Commerce."""
-
-    sku: str
-    nombre_comercial: str
-    eyebrow_coleccion: str = "MODA"
-    linea: str = "Superiores"
-    genero_sugerido: str = "Unisex"
-    rango_edad_sugerido: str = "No determinable"
-    precio_regular_cop: int = Field(default=79990, ge=0)
-    descuento_pct: int = Field(default=0, ge=0, le=90)
-    precio_final_cop: int = Field(default=79990, ge=0)
-    tallas_sugeridas: List[str] = Field(default_factory=list)
-    color_dominante: str = ""
-    color_cv_hex: str = "#F1F1F3"
-    descripcion_corta: str = ""
-    bullets: List[str] = Field(default_factory=list)
-    palabras_clave_seo: List[str] = Field(default_factory=list)
-    card_image_file: str = ""
-    card_dimensions: str = "800x1200"
-    card_size_kb: float = 0.0
-    estado_validacion_erp: str = "SIN_METADATA"
-    estado_propuesta: ProposalStatus = "PROPUESTO"
-    nota_revisor: str = ""
-    creado_en: str = ""
-    actualizado_en: str = ""
 
 
 class SuggestedCorrection(BaseModel):

@@ -49,13 +49,14 @@ GARMENT_FAMILIES: Dict[str, Set[str]] = {
     "camiseta": {"camiseta", "polo", "camisa", "blusa", "top", "esqueleto", "t-shirt", "crop top"},
     "buzo": {"buzo", "saco", "chaqueta", "sudadera", "hoodie", "abrigo", "cardigan", "sueter"},
     "pantalon": {"pantalon", "pantalones", "jean", "jeans", "jogger", "leggins", "legging", "joggers"},
-    "short": {"short", "bermuda", "pantaloneta", "falda"},
+    "short": {"short", "shorts", "bermuda", "bermudas", "pantaloneta"},
+    "falda": {"falda", "faldas", "minifalda"},
     "pijama": {"pijama", "pijamas"},
     "zapato": {"zapato", "zapatos", "tenis", "sandalia", "bota"},
 }
 
 UPPER_GARMENT_FAMILIES: Set[str] = {"camiseta", "buzo"}
-LOWER_GARMENT_FAMILIES: Set[str] = {"pantalon", "short"}
+LOWER_GARMENT_FAMILIES: Set[str] = {"pantalon", "short", "falda"}
 GENERIC_UMBRELLA_LINES: Set[str] = {"Superiores", "Inferiores"}
 
 MALE_GENEROS: Set[str] = {"Bebé niño", "Niño"}
@@ -171,12 +172,17 @@ def _check_color(
 
     cv_matches = bool(cv_dom_families & meta_families)
     vlm_dom_matches = bool(vlm_dom_families & meta_families)
+    cv_strong_conflict = (
+        color_cv.porcentaje_dominante >= 55.0
+        and bool(cv_dom_families)
+        and not bool(cv_all_families & meta_families)
+    )
     any_palette_matches = bool((cv_all_families | vlm_all_families) & meta_families)
 
-    if cv_matches or vlm_dom_matches:
+    if cv_matches or (vlm_dom_matches and not cv_strong_conflict):
         return None
 
-    severidad = "ALTA" if not any_palette_matches else "MEDIA"
+    severidad = "ALTA" if (not any_palette_matches and not vlm_dom_matches) else "MEDIA"
     return InconsistencyItem(
         campo="color",
         valor_metadata=metadata.color_base,
@@ -246,9 +252,9 @@ def _check_es_conjunto(
     if metadata.es_conjunto is None:
         return None
 
+    # Solo evaluar metadata estructural (no bullets/copy comercial, para evitar falsos positivos
+    # cuando la descripción sugiere "combinar con pantalón" en una camiseta individual)
     evidence_parts = [enriched.tipo_prenda, *enriched.piezas_detectadas]
-    if catalog is not None:
-        evidence_parts.extend([catalog.descripcion_corta, *catalog.bullets])
     combined_families = _extract_garment_families(" ".join(evidence_parts))
 
     has_upper_and_lower = bool(combined_families & UPPER_GARMENT_FAMILIES) and bool(

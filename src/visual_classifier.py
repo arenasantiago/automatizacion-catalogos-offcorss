@@ -431,7 +431,7 @@ def classify_garment_visual(
     best_age_idx = max(range(len(age_probs)), key=lambda i: age_probs[i])
     rango_edad = _AGE_SPECS[best_age_idx][0]
     conf_edad = age_probs[best_age_idx]
-    if linea_sug == "Body - one piece":
+    if linea_sug == "Body - one piece" and (tipo_prenda == "Body tipo polo" or conf_edad < 0.55):
         rango_edad = "0-24 meses"
         conf_edad = max(conf_edad, best_g_prob)
 
@@ -479,9 +479,18 @@ def _classify_in_subprocess(
                 cwd=project_root,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=timeout,
             )
             if proc.returncode != 0 or not proc.stdout.strip():
+                import logging
+
+                logging.getLogger(__name__).warning(
+                    "FashionCLIP subproceso finalizó sin salida (rc=%s): %s",
+                    proc.returncode,
+                    (proc.stderr or "").strip()[:200],
+                )
                 return None
             # Leer la última línea JSON válida emitida por el subproceso
             for line in reversed(proc.stdout.strip().splitlines()):
@@ -489,7 +498,10 @@ def _classify_in_subprocess(
                 if line.startswith("{") and line.endswith("}"):
                     return VisualClassifierPrior.model_validate_json(line)
             return None
-    except Exception:
+    except Exception as exc:
+        import logging
+
+        logging.getLogger(__name__).warning("FashionCLIP no disponible en subproceso: %s", exc)
         return None
     finally:
         gc.collect()

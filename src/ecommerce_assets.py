@@ -320,20 +320,20 @@ def generate_controlled_visual_variations(
     """
     specs: List[Tuple[str, str, PresetKey, BgMode]] = [
         (
-            "Estudio OFFCORSS (#F1F1F3)",
-            "Fondo neutro oficial de offcorss.com (2:3, 800×1200) para vitrina VTEX.",
+            "Lienzo Estudio OFFCORSS (#F1F1F3)",
+            "Encuadre determinista 2:3 (800×1200) sobre lienzo neutro oficial de offcorss.com (sin segmentación ni edición de la prenda).",
             "card_standard",
             "offcorss_gray",
         ),
         (
-            "Marketplace Blanco Puro (#FFFFFF)",
-            "Versión limpia 1:1 (1200×1200) requerida por marketplaces externos.",
+            "Lienzo Marketplace Blanco (#FFFFFF)",
+            "Encuadre determinista 1:1 (1200×1200) sobre lienzo blanco puro para marketplaces (preserva 100% la foto original).",
             "square_catalog",
             "pure_white",
         ),
         (
-            "Editorial Suave (paleta real)",
-            "Variación sutil derivada del color CV real de la prenda para banners y redes.",
+            "Lienzo Editorial Suave (paleta CV)",
+            "Encuadre determinista 2:3 sobre lienzo pastel derivado del color CV real de la prenda para banners y redes.",
             "card_standard",
             "editorial_tint",
         ),
@@ -442,13 +442,31 @@ def evaluate_visual_model_risks(output: PipelineOutput) -> VisualModelRiskReport
             )
         )
 
+    from src.hardware_selector import detect_hardware_profile
+
+    hw = detect_hardware_profile()
+    if hw.vram_gb >= 8.0:
+        hw_cat = f"Capacidad de hardware local ({hw.gpu_name} · {hw.vram_gb:.0f} GB VRAM)"
+        hw_risk = (
+            f"Este equipo cuenta con GPU local ({hw.gpu_name}, {hw.vram_gb:.0f} GB VRAM), "
+            "pero incluso con aceleración GPU los modelos generativos (SDXL/Flux) requieren máscaras estrictas "
+            "y control humano para no alterar color ni costuras."
+        )
+        hw_limit = "La aceleración GPU reduce latencia, pero no elimina alucinaciones geométricas ni riesgos legales en moda infantil."
+        hw_mit = "Mantener variaciones deterministas (<0.3 s) como línea base segura y reservar difusión GPU solo para fondos aislados en Fase 2."
+    else:
+        hw_cat = f"Límite de hardware local ({hw.ram_gb:.0f} GB RAM · {hw.gpu_name})"
+        hw_risk = "Ejecutar modelos generativos locales (SDXL/Flux) exige GPU dedicada ≥8–12 GB VRAM; en CPU tarda decenas de minutos por imagen."
+        hw_limit = "Entorno local sin GPU dedicada suficiente limita la generación creativa a transformaciones deterministas rápidas (<0.3 s)."
+        hw_mit = "Usar variaciones deterministas locales en piloto y evaluar GPU on-premise en Fase 2 solo para fondos aislados con máscara bloqueada."
+
     riesgos.append(
         VisualRiskItem(
-            categoria="Límite de hardware local (CPU / 8 GB RAM)",
+            categoria=hw_cat,
             nivel="BAJO",
-            riesgo="Ejecutar modelos generativos locales (SDXL/Flux) exige GPU dedicada ≥8–12 GB VRAM; en CPU tarda decenas de minutos por imagen.",
-            limite_modelo="Entorno local sin GPU dedicada limita generación creativa a transformaciones deterministas rápidas (<0.3 s).",
-            mitigacion="Usar variaciones deterministas locales en piloto y evaluar GPU on-premise en Fase 2 solo para fondos aislados con máscara bloqueada.",
+            riesgo=hw_risk,
+            limite_modelo=hw_limit,
+            mitigacion=hw_mit,
         )
     )
 

@@ -149,6 +149,18 @@ class TestAnalysisStore(unittest.TestCase):
                 self.assertEqual(len(saved_items), 1)
                 self.assertEqual(saved_items[0]["output"].sku, "FOTO-CAMISA-TEST")
 
+    def test_eliminar_ultima_prenda_limpia_salidas_consolidadas(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            out_dir = Path(tmp_dir)
+            store_dir = out_dir / "analyzed_history"
+            out1 = _sample_output("FOTO-UNICA", "body.webp", "Body Polo Único")
+            save_analyzed_item(output=out1, image_bytes=b"img-1", store_dir=store_dir)
+            self.assertTrue((out_dir / "catalogo_output.json").is_file())
+
+            removed = delete_analyzed_item("FOTO-UNICA", store_dir=store_dir)
+            self.assertTrue(removed)
+            self.assertEqual((out_dir / "catalogo_output.json").read_text(encoding="utf-8").strip(), "[]")
+
 
 if __name__ == "__main__":
     unittest.main()

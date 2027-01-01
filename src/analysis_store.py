@@ -9,6 +9,7 @@ revisión automática, ediciones manuales y decisión de catálogo dentro de
 from __future__ import annotations
 
 import json
+import logging
 import re
 from datetime import datetime
 from pathlib import Path
@@ -17,6 +18,7 @@ from typing import Dict, List, Optional
 from src.exporter import export_csv, export_json
 from src.schemas import PipelineOutput
 
+logger = logging.getLogger(__name__)
 DEFAULT_STORE_DIR = Path("data/output/analyzed_history")
 INDEX_FILENAME = "index.json"
 IMAGES_SUBDIR = "images"
@@ -34,7 +36,8 @@ def _read_raw_records(store_dir: Path) -> List[Dict[str, object]]:
     try:
         raw = json.loads(index_path.read_text(encoding="utf-8"))
         return raw if isinstance(raw, list) else []
-    except Exception:
+    except Exception as exc:
+        logger.warning("No se pudo leer historial %s: %s", index_path, exc)
         return []
 
 
@@ -51,12 +54,12 @@ def _write_raw_records(records: List[Dict[str, object]], store_dir: Path) -> Non
     for rec in records:
         try:
             outputs.append(PipelineOutput(**rec["output"]))  # type: ignore[arg-type]
-        except Exception:
+        except Exception as exc:
+            logger.warning("Registro inválido omitido al sincronizar outputs: %s", exc)
             continue
-    if outputs:
-        parent_out = store_dir.parent
-        export_json(outputs, parent_out / "catalogo_output.json")
-        export_csv(outputs, parent_out / "catalogo_output.csv")
+    parent_out = store_dir.parent
+    export_json(outputs, parent_out / "catalogo_output.json")
+    export_csv(outputs, parent_out / "catalogo_output.csv")
 
 
 def save_analyzed_item(
@@ -162,7 +165,8 @@ def load_analyzed_items(store_dir: Path = DEFAULT_STORE_DIR) -> List[Dict[str, o
                     "last_diff": [],
                 }
             )
-        except Exception:
+        except Exception as exc:
+            logger.warning("No se pudo cargar registro del historial: %s", exc)
             continue
     return items
 

@@ -18,7 +18,8 @@ from pydantic import BaseModel, Field
 
 from src.vlm_inference import DEFAULT_MODEL, DEFAULT_OLLAMA_URL, SYSTEM_PROMPT
 
-MODELS_CONFIG_DIR = Path("models_config")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+MODELS_CONFIG_DIR = PROJECT_ROOT / "models_config"
 
 # Modelos base protegidos que nunca deben eliminarse desde la herramienta
 PROTECTED_BASE_MODELS = {"qwen2.5vl:3b", "qwen2.5vl:7b", "llama3.2-vision:11b"}
@@ -181,6 +182,8 @@ def create_derived_model(
                 [ollama_bin, "create", config.name, "-f", str(mf)],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=timeout,
             )
             if proc.returncode == 0:

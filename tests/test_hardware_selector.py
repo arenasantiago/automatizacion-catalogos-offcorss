@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from src.hardware_selector import (
     HardwareProfile,
     install_recommended_model,
     recommend_model_for_hardware,
+    resolve_active_ollama_model,
+    save_active_hardware_recommendation,
 )
 
 
@@ -100,6 +104,31 @@ class TestHardwareSelector(unittest.TestCase):
         mock_create.assert_called_once()
         self.assertEqual(res["recommendation"].base_model, "qwen2.5vl:7b")
         self.assertFalse(res["base_already_installed"])
+
+    def test_resolve_active_ollama_model_lee_config_hardware_en_gpu(self) -> None:
+        gpu_hw = HardwareProfile(
+            os_name="Windows",
+            arch="AMD64",
+            cpu_cores=12,
+            ram_gb=16.0,
+            gpu_name="NVIDIA GeForce RTX 4060",
+            vram_gb=8.0,
+            is_apple_silicon=False,
+        )
+        rec = recommend_model_for_hardware(gpu_hw)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            cfg_path = Path(tmp_dir) / ".offcorss_model.json"
+            save_active_hardware_recommendation(rec, config_path=cfg_path)
+            with patch(
+                "src.hardware_selector.check_ollama_health",
+                side_effect=lambda ollama_url, model: model in {"offcorss-vision:latest", "qwen2.5vl:7b"},
+            ):
+                active, fb = resolve_active_ollama_model(
+                    fallback_default="qwen2.5vl:3b",
+                    config_path=cfg_path,
+                )
+        self.assertEqual(active, "offcorss-vision:latest")
+        self.assertIsNone(fb)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@ numpy>=1.26.0
 scikit-learn>=1.5.0
 pydantic>=2.9.0
 requests>=2.32.0
-streamlit>=1.40.0
+streamlit>=1.50.0
 matplotlib>=3.9.0
-torch>=2.5.0
-transformers>=4.45.0
+# Clasificador visual opcional (FashionCLIP local en CPU):
+# instalar con `pip install -r requirements-clip.txt` o ver README.md

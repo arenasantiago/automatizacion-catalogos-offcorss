@@ -34,6 +34,7 @@ CHROMATIC_COLORS: dict[str, Tuple[int, int, int]] = {
     "Naranja": (225, 115, 35),
     "Beige": (210, 190, 155),
     "Café": (110, 72, 45),
+    "Café oscuro": (48, 32, 24),
     "Morado": (110, 55, 145),
     "Lila": (185, 150, 210),
 }
@@ -82,9 +83,9 @@ def rgb_to_spanish_color_name(rgb: Tuple[int, int, int]) -> str:
     if v < 0.10 or (v < 0.18 and s < 0.25):
         return "Negro"
     if s < 0.12:
-        if v > 0.90:
+        if v > 0.86:
             return "Blanco"
-        if v > 0.72:
+        if v > 0.70:
             return "Gris claro"
         if v > 0.38:
             return "Gris"
@@ -155,11 +156,15 @@ def _merge_similar_clusters(
 
     groups.sort(key=lambda g: g["count"], reverse=True)
 
+    kept_groups = [
+        g for i, g in enumerate(groups)
+        if (g["count"] / total_pixels) * 100.0 >= 3.0 or i == 0
+    ]
+    kept_total = sum(float(g["count"]) for g in kept_groups) or total_pixels
+
     swatches: List[ColorSwatch] = []
-    for group in groups:
-        pct = round((group["count"] / total_pixels) * 100.0, 1)
-        if pct < 3.0 and swatches:
-            continue
+    for group in kept_groups:
+        pct = round((float(group["count"]) / kept_total) * 100.0, 1)
         c = group["center"]
         rgb = (
             int(np.clip(round(c[0]), 0, 255)),
@@ -212,10 +217,14 @@ def analyze_color_clusters(
     x1, x2 = int(w * 0.15), int(w * 0.85)
     roi = arr[y1:y2, x1:x2, :].reshape(-1, 3).astype(np.float32)
 
-    # Filtrar fondo estimado + blancos puros de estudio
+    # Filtrar fondo estimado (solo excluir blancos puros si el fondo también es blanco puro)
     dist_to_bg = np.linalg.norm(roi - bg_rgb, axis=1)
-    is_pure_white = (roi[:, 0] > 240) & (roi[:, 1] > 240) & (roi[:, 2] > 240)
-    fg_mask = (dist_to_bg > bg_distance_threshold) & (~is_pure_white)
+    bg_is_pure_white = bool(bg_rgb[0] > 246 and bg_rgb[1] > 246 and bg_rgb[2] > 246)
+    if bg_is_pure_white:
+        is_pure_white = (roi[:, 0] > 245) & (roi[:, 1] > 245) & (roi[:, 2] > 245)
+        fg_mask = (dist_to_bg > bg_distance_threshold) & (~is_pure_white)
+    else:
+        fg_mask = dist_to_bg > bg_distance_threshold
     fg_pixels = roi[fg_mask]
     foreground_ratio_pct = round((len(fg_pixels) / float(max(1, len(roi)))) * 100.0, 1)
 
@@ -393,8 +402,12 @@ def analyze_three_zone_subsamples(
 
         sub_arr = arr[zy1:zy2, rx1:rx2, :].reshape(-1, 3).astype(np.float32)
         dist_bg = np.linalg.norm(sub_arr - bg_rgb, axis=1)
-        is_pure_white = (sub_arr[:, 0] > 240) & (sub_arr[:, 1] > 240) & (sub_arr[:, 2] > 240)
-        fg_mask = (dist_bg > bg_distance_threshold) & (~is_pure_white)
+        bg_is_pure_white = bool(bg_rgb[0] > 246 and bg_rgb[1] > 246 and bg_rgb[2] > 246)
+        if bg_is_pure_white:
+            is_pure_white = (sub_arr[:, 0] > 245) & (sub_arr[:, 1] > 245) & (sub_arr[:, 2] > 245)
+            fg_mask = (dist_bg > bg_distance_threshold) & (~is_pure_white)
+        else:
+            fg_mask = dist_bg > bg_distance_threshold
         fg_pixels = sub_arr[fg_mask]
         ocupacion = round((len(fg_pixels) / float(max(1, len(sub_arr)))) * 100.0, 1)
 

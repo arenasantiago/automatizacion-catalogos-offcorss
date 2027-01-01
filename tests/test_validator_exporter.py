@@ -357,6 +357,96 @@ class TestValidatorAndExporter(unittest.TestCase):
             self.assertIn("FOTO-CONJUNTO-NINAS", md_text)
             self.assertIn("SIN_METADATA", md_text)
 
+    def test_camiseta_con_sugerencia_pantalon_no_dispara_falso_conjunto_y_falda_separa_de_short(self) -> None:
+        meta_camiseta = ProductInputMetadata(
+            sku="OFF-CAM-01",
+            image_file="camiseta.webp",
+            linea_base="Camisetas",
+            genero_base="Niño",
+            rango_edad_base="2-7 años",
+            color_base="Blanco",
+            tipo_prenda_base="Camiseta manga corta",
+            es_conjunto=False,
+            temporada_base="Todo el año",
+        )
+        enr_camiseta = EnrichedMetadata(
+            tipo_prenda="Camiseta estampada",
+            linea="Camisetas",
+            es_conjunto=False,
+            piezas_detectadas=["Camiseta manga corta"],
+            genero_sugerido="Niño",
+            rango_edad_sugerido="2-7 años",
+            tipo_manga="manga corta",
+            tipo_cuello="cuello redondo",
+            silueta_fit="regular",
+            estampado_patron="liso",
+            detalles_visibles=[],
+            estilo="Casual",
+            ocasion_de_uso="Uso diario",
+            temporada="Todo el año",
+            color_dominante="Blanco",
+            colores_secundarios=[],
+            sugerencia_combinacion="Ideal con jean o pantalón",
+        )
+        cat_camiseta = _make_catalog(
+            "Camiseta Blanca Niño",
+            "Camiseta fresca ideal para combinar con pantalón o jean.",
+            ["Algodón suave", "Fácil de combinar con jean o short", "Cuello redondo"],
+        )
+        val_cam = validate_product(
+            meta_camiseta,
+            color_cv=ColorInfo(hex="#F5F5F5", nombre_aproximado="Blanco", rgb=[245, 245, 245], porcentaje_dominante=90.0),
+            enriched=enr_camiseta,
+            catalog=cat_camiseta,
+        )
+        self.assertEqual(val_cam.estado, "OK")
+
+        meta_falda = ProductInputMetadata(
+            sku="OFF-FALDA-01",
+            image_file="falda.webp",
+            linea_base="Bermudas y pantalonetas",
+            genero_base="Niña",
+            rango_edad_base="2-7 años",
+            color_base="Azul",
+            tipo_prenda_base="Short denim",
+            es_conjunto=False,
+            temporada_base="Todo el año",
+        )
+        enr_falda = EnrichedMetadata(
+            tipo_prenda="Falda denim",
+            linea="Faldas y shorts",
+            es_conjunto=False,
+            piezas_detectadas=["Falda denim"],
+            genero_sugerido="Niña",
+            rango_edad_sugerido="2-7 años",
+            tipo_manga="no aplica",
+            tipo_cuello="no aplica",
+            silueta_fit="regular",
+            estampado_patron="liso",
+            detalles_visibles=[],
+            estilo="Casual",
+            ocasion_de_uso="Uso diario",
+            temporada="Todo el año",
+            color_dominante="Azul",
+            colores_secundarios=[],
+            sugerencia_combinacion="Camiseta básica",
+        )
+        val_falda = validate_product(
+            meta_falda,
+            color_cv=ColorInfo(hex="#1E50B9", nombre_aproximado="Azul rey", rgb=[30, 80, 185], porcentaje_dominante=85.0),
+            enriched=enr_falda,
+            catalog=_make_catalog("Falda Denim Niña", "Falda infantil.", ["Denim", "Cómoda", "Versátil"]),
+        )
+        self.assertIn("tipo_prenda", {i.campo for i in val_falda.inconsistencias})
+
+    def test_vision_cv_no_clasifica_cafe_oscuro_como_azul_marino(self) -> None:
+        from src.vision_cv import rgb_to_spanish_color_name
+
+        # #211816 (cabello castaño oscuro) no debe caer en la trampa de Azul marino
+        self.assertEqual(rgb_to_spanish_color_name((33, 24, 22)), "Café oscuro")
+        # #0E1828 (azul marino real del body polo) sigue siendo Azul marino
+        self.assertEqual(rgb_to_spanish_color_name((14, 24, 40)), "Azul marino")
+
 
 if __name__ == "__main__":
     unittest.main()

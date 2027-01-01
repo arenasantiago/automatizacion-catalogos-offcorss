@@ -1,16 +1,16 @@
 # OFFCORSS — Pipeline Multimodal Local de Catalogación Digital
 
-Pipeline **100% local y privado** (Visión por Computador determinista + **FashionCLIP** en CPU + VLM local en **Ollama**) que automatiza la catalogación digital de prendas **directamente desde la fotografía** (*solo foto primero*, sin depender de APIs externas ni metadata ERP previa), cubriendo las **4 funciones del reto Data & AI**.
+Pipeline **100% local y privado** (Visión determinista con **Pillow + NumPy + scikit-learn** + clasificador opcional **FashionCLIP** en CPU + VLM local en **Ollama**) que automatiza la catalogación digital de prendas **directamente desde la fotografía** (*solo foto primero*, sin depender de APIs externas ni metadata ERP previa), cubriendo las **4 funciones del reto Data & AI**.
 
 ## Cobertura de las 4 funciones del reto
 
 1. **Generar texto de catálogo (`catalogo`):** nombre comercial descriptivo en español OFFCORSS, descripción corta, atributos destacados filtrables, bullets y etiquetas SEO cortas.
 2. **Etiquetar y enriquecer metadata (`metadata_enriquecida` + `clasificacion_visual` + `color_cv`):**
-   - **Visión CV determinista (`<0.2 s`):** paleta cromática K-Means/HSV vectorizada (HEX, RGB, `%`), calidad técnica Laplaciana, recorte inteligente de fondo y lectura cromática en **3 zonas** (`superior`, `media`, `inferior`).
-   - **Clasificador zero-shot local (`FashionCLIP` en CPU, `~0.2 s`):** corre en subproceso aislado (libera 100% RAM antes de Ollama) y entrega probabilidades matemáticas reales para prenda, 1 pieza vs. conjunto, tipo de manga y tipo de toma (**6/6 prendas reales acertadas**).
-   - **VLM local en orden cognitivo (`observacion_visual` → `metadata_enriquecida` → `evaluacion_foto` → `catalogo`):** anclado en CV + FashionCLIP, saneamiento 100% español, **índice híbrido de confianza** (`25% VLM + 35% FashionCLIP + 40% reglas`) y enrutador opcional a `--fallback-model`.
-3. **Detectar inconsistencias (*Human-in-the-Loop*):** auto-verificador post-extracción Imagen↔Metadata en la app (con aplicación de correcciones y retroalimentación guiada) + modo **Auditoría ERP** opcional (reglas deterministas + Auditor Visual + Detector de Inconsistencias).
-4. **Validación visual y creativa controlada (`ecommerce_assets.py`):** ajuste automático al estándar VTEX de [offcorss.com](https://www.offcorss.com/) (`800×1200` card `2:3`, `1600×2400` PDP HD, `1200×1200` cuadrado, WebP `≤ 300 KB`), **3 variaciones controladas de fondo** con **0% alteración de la prenda** y **evaluador automático de riesgos y límites del modelo de imagen** (`BLOQUEADO_IA_GENERATIVA`, `SOLO_EDICION_DETERMINISTA`, `VARIACION_FONDO_CONTROLADA`).
+   - **Visión determinista (`<0.2 s`, Pillow + NumPy + `scikit-learn` K-Means):** paleta cromática (K-Means en RGB + reglas HSV para acromáticos, HEX y `%`), calidad técnica Laplaciana, recorte inteligente de fondo y lectura cromática en **3 zonas** (`superior`, `media`, `inferior`).
+   - **Clasificador zero-shot local opcional (`FashionCLIP` en CPU, `0.2–0.6 s` de inferencia en subproceso aislado):** libera 100% de la RAM de PyTorch antes de invocar Ollama y entrega probabilidades reales para prenda, 1 pieza vs. conjunto, tipo de manga y tipo de toma (**6/6 prendas reales acertadas**). Si no se instala, el pipeline degrada limpiamente a CV + VLM.
+   - **VLM local en orden cognitivo (`observacion_visual` → `metadata_enriquecida` → `evaluacion_foto` → `catalogo`):** anclado en CV + FashionCLIP, saneamiento en español, **índice híbrido de confianza** (`25% VLM + 35% FashionCLIP + 40% reglas`) y enrutador opcional a `--fallback-model`.
+3. **Detectar inconsistencias (*Human-in-the-Loop*):** validación determinista contra metadata ERP (tanto desde CLI con `--metadata data/input/metadata_input_ejemplo.json` como cargando un JSON opcional en el Paso 1 de Streamlit) + roles de revisión con el VLM local (auto-verificador opcional, Auditor Visual y Detector de Inconsistencias; configurables con modelos separados si se dispone de GPU).
+4. **Validación visual y creativa controlada (`ecommerce_assets.py`):** ajuste determinista al estándar VTEX de [offcorss.com](https://www.offcorss.com/) (`800×1200` card `2:3`, `1600×2400` PDP HD, `1200×1200` cuadrado, WebP `≤ 300 KB`), **3 variaciones controladas de encuadre/lienzo exterior** (sin segmentación ni alteración de píxeles de la prenda) y **evaluador automático de riesgos y límites del modelo de imagen** (`BLOQUEADO_IA_GENERATIVA`, `SOLO_EDICION_DETERMINISTA`, `VARIACION_FONDO_CONTROLADA`).
 
 ## Instalación rápida
 
@@ -20,9 +20,20 @@ ollama serve
 python setup_local_model.py
 ```
 
-`python setup_local_model.py` detecta automáticamente CPU, RAM y GPU/VRAM del equipo, recomienda e instala el modelo multimodal óptimo en Ollama (`qwen2.5vl:3b` en equipos compactos de 8 GB RAM, `qwen2.5vl:7b` en equipos con GPU ≥ 6 GB VRAM / Apple Silicon, y respaldo `qwen2.5vl:32b` en GPU ≥ 24 GB) y configura `offcorss-vision:latest`. También puede ejecutarse con `--yes` (sin confirmación) o `--dry-run` (solo diagnóstico), o directamente desde el Paso 1 en Streamlit.
+`python setup_local_model.py` detecta automáticamente CPU, RAM y GPU/VRAM del equipo, recomienda e instala el modelo multimodal óptimo en Ollama (`qwen2.5vl:3b` en equipos compactos de 8 GB RAM, `qwen2.5vl:7b` en equipos con GPU ≥ 6 GB VRAM / Apple Silicon, y respaldo `qwen2.5vl:32b` en GPU ≥ 24 GB), configura `offcorss-vision:latest` y guarda `.offcorss_model.json` (leído automáticamente por `run_pipeline.py` y `app.py`). También acepta `--yes` (sin confirmación) o `--dry-run` (solo diagnóstico).
 
-*(Opcional — entorno CPU Windows: `pip install torch --index-url https://download.pytorch.org/whl/cpu` y `pip install transformers` para activar FashionCLIP local. Los pesos se descargan una sola vez en caché local y luego corren 100% offline.)*
+**Opcional — activar FashionCLIP zero-shot local en CPU:**
+
+```bash
+# Windows CPU (recomendado para evitar descargar PyTorch con CUDA):
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install transformers
+
+# O en Linux/macOS:
+pip install -r requirements-clip.txt
+```
+
+*(Los pesos de FashionCLIP se descargan una sola vez en caché local de Hugging Face y luego corren 100% offline. Si se omite este paso, el pipeline sigue funcionando en modo CV + VLM.)*
 
 ## Uso
 
@@ -49,8 +60,8 @@ python run_pipeline.py --photo-only --input-dir data/input --plots
 # Usar modelo derivado y respaldo automático si la confianza baja del umbral (0.75)
 python run_pipeline.py --image data/input/conjunto-niñas.webp --model offcorss-vision:latest --fallback-model qwen2.5vl:7b --confidence-threshold 0.75
 
-# Auditoría completa contra metadata ERP con los modelos IA de revisión humana
-python run_pipeline.py --ai-review --auditor-model qwen2.5vl:3b --inconsistency-model qwen2.5vl:3b --plots
+# Auditoría completa contra metadata ERP de ejemplo (incluye 1 discrepancia sembrada en conjunto-niñas.webp)
+python run_pipeline.py --metadata data/input/metadata_input_ejemplo.json --ai-review --plots
 ```
 
 ## Pruebas automatizadas
@@ -59,7 +70,7 @@ python run_pipeline.py --ai-review --auditor-model qwen2.5vl:3b --inconsistency-
 python -m unittest discover -s tests -v
 ```
 
-*(42 pruebas unitarias y de integración deterministas cubriendo ingesta, CV, selector por hardware, orden cognitivo VLM, FashionCLIP anchoring, normalización al español, enrutamiento por confianza, auditoría IA, variaciones controladas, riesgos/límites y persistencia.)*
+*(45 pruebas unitarias y de integración deterministas cubriendo ingesta, CV/color, selector y configuración por hardware, orden cognitivo VLM, FashionCLIP anchoring, normalización al español, enrutamiento por confianza, validación ERP, auditoría IA, variaciones controladas, riesgos/límites y persistencia.)*
 
 ## Escenarios de muestra incluidos (`data/input/` — 6 prendas reales)
 
@@ -84,12 +95,12 @@ python -m unittest discover -s tests -v
 - `src/hardware_selector.py` — Detector multiplataforma de hardware y selector/instalador automático de modelo Ollama.
 - `src/schemas.py` — Contratos Pydantic v2 (metadata, 3 zonas, FashionCLIP, confianza, riesgos visuales y salidas).
 - `src/ingestion.py` — Descubrimiento de imágenes, normalización RGB y SKU automático.
-- `src/vision_cv.py` — Paleta K-Means/HSV vectorizada, calidad técnica, recorte de fondo y 3 submuestreos de zona.
-- `src/visual_classifier.py` — Clasificador zero-shot local **FashionCLIP** en subproceso aislado para gestión segura de RAM.
+- `src/vision_cv.py` — Paleta K-Means (Pillow + NumPy + `scikit-learn`), calidad técnica, recorte de fondo y 3 submuestreos de zona.
+- `src/visual_classifier.py` — Clasificador zero-shot local opcional **FashionCLIP** en subproceso aislado para gestión segura de RAM.
 - `src/vlm_inference.py` — Inferencia Ollama en orden cognitivo, saneamiento 100% español, índice híbrido de confianza y enrutador a respaldo.
 - `src/validator.py` — Validación determinista opcional ERP vs. visión (`SIN_METADATA`, `OK`, `REVISAR`).
-- `src/review_models.py` — Auto-verificador de metadata en UI + Auditor Visual y Detector de Inconsistencias ERP.
+- `src/review_models.py` — Roles de revisión con el VLM local: auto-verificador opcional en UI + Auditor Visual y Detector de Inconsistencias ERP.
 - `src/model_factory.py` & `models_config/` — Fábrica y `Modelfile`s de instancias derivadas (`offcorss-vision:latest`, `offcorss-auditor:latest`).
-- `src/ecommerce_assets.py` — Formateador VTEX (`800×1200`, `1600×2400`, `.zip`), 3 variaciones controladas y evaluador de riesgos/límites visuales.
-- `src/analysis_store.py`, `src/catalog_staging.py` & `src/exporter.py` — Persistencia local, staging de catálogo y exportación JSON/CSV/Markdown.
-- `tests/` — Suite de 37 pruebas automatizadas.
+- `src/ecommerce_assets.py` — Formateador VTEX (`800×1200`, `1600×2400`, `.zip`), 3 variaciones deterministas de encuadre/lienzo y evaluador de riesgos/límites visuales.
+- `src/analysis_store.py` & `src/exporter.py` — Persistencia local y exportación JSON/CSV/Markdown.
+- `tests/` — Suite de 45 pruebas automatizadas.

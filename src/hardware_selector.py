@@ -24,7 +24,8 @@ from src.model_factory import DerivedModelConfig, create_derived_model
 from src.vlm_inference import DEFAULT_OLLAMA_URL, SYSTEM_PROMPT, check_ollama_health
 
 HardwareTier = Literal["cpu_compact", "balanced_gpu", "high_vram_gpu"]
-HARDWARE_CONFIG_FILE = Path(".offcorss_model.json")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+HARDWARE_CONFIG_FILE = PROJECT_ROOT / ".offcorss_model.json"
 
 
 @dataclass(frozen=True)
@@ -104,6 +105,8 @@ def _detect_gpu_and_vram(ram_gb: float, is_apple_silicon: bool) -> Tuple[str, fl
                 [nvidia_smi, "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=4,
             )
             if proc.returncode == 0 and proc.stdout.strip():
@@ -202,7 +205,7 @@ def recommend_model_for_hardware(profile: HardwareProfile) -> ModelRecommendatio
         derived_model="offcorss-vision:latest",
         fallback_model=None,
         num_ctx=4096,
-        estimated_latency="2 – 5 min por prenda (CPU)",
+        estimated_latency="3 – 6 min por prenda (CPU)",
         reason=(
             f"Equipo compacto ({profile.ram_gb:.1f} GB RAM, {profile.gpu_name}): "
             "`qwen2.5vl:3b` (3.2 GB) + FashionCLIP en subproceso aislado evita saturación de RAM."
@@ -265,6 +268,45 @@ def save_active_hardware_recommendation(
     }
     config_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return config_path
+
+
+def load_active_hardware_config(
+    config_path: Path = HARDWARE_CONFIG_FILE,
+) -> Optional[Dict[str, object]]:
+    """Lee `.offcorss_model.json` si existe y es válido; devuelve None en caso contrario."""
+    if not config_path.is_file():
+        return None
+    try:
+        raw = json.loads(config_path.read_text(encoding="utf-8"))
+        return raw if isinstance(raw, dict) else None
+    except Exception:
+        return None
+
+
+def resolve_active_ollama_model(
+    fallback_default: str,
+    ollama_url: str = DEFAULT_OLLAMA_URL,
+    config_path: Path = HARDWARE_CONFIG_FILE,
+) -> Tuple[str, Optional[str]]:
+    """Resuelve (modelo_activo, fallback_model) priorizando `.offcorss_model.json` si existe."""
+    cfg = load_active_hardware_config(config_path=config_path)
+    candidates: list[str] = []
+    fb: Optional[str] = None
+    if cfg:
+        for key in ("derived_model", "base_model"):
+            val = str(cfg.get(key) or "").strip()
+            if val and val not in candidates:
+                candidates.append(val)
+        raw_fb = str(cfg.get("fallback_model") or "").strip()
+        fb = raw_fb or None
+
+    if fallback_default and fallback_default not in candidates:
+        candidates.append(fallback_default)
+
+    for cand in candidates:
+        if check_ollama_health(ollama_url=ollama_url, model=cand):
+            return cand, fb
+    return (candidates[0] if candidates else fallback_default), fb
 
 
 def install_recommended_model(

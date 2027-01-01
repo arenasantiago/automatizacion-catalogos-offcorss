@@ -154,7 +154,7 @@ def prepare_vlm_image_bundle(
     include_three_zone_subsamples: bool = False,
     tile_size: Tuple[int, int] = DEFAULT_SUBSAMPLE_TILE_SIZE,
 ) -> PreparedVLMImages:
-    """Prepara la foto optimizada (recorte de fondo + 336px) y las métricas CV de 3 zonas.
+    """Prepara la foto optimizada (recorte de fondo + 672px) y las métricas CV de 3 zonas.
 
     Siempre calcula los 3 submuestreos cromáticos deterministas (<0.1s, 0 tokens extra).
     La tira visual de 3 recortes solo se codifica cuando `include_three_zone_subsamples=True`

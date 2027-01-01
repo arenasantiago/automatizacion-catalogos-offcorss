@@ -43,18 +43,18 @@ flowchart LR
 | Dimensión | Métrica | Evidencia actual (prototipo) | Meta Piloto (Go) |
 | :--- | :--- | :---: | :---: |
 | **Productividad** | Tiempo manual de catalogación + ajuste de imagen por SKU | ~12–15 min/SKU manual | **≤ 3–4 min/SKU** (ahorro ≥ 65%) |
-| **Clasificación visual local** | Precisión estructural en CPU (`FashionCLIP`: prenda, conjunto, manga, toma) | **6/6 prendas reales (100%) en `0.19–0.30 s`** | **≥ 90%** en lote piloto |
+| **Clasificación visual local** | Precisión estructural en CPU (`FashionCLIP`: prenda, conjunto, manga, toma) | **6/6 prendas reales (100%) · inferencia `0.2–0.6 s`** | **≥ 90%** en lote piloto |
 | **Calidad editorial** | Fichas en español OFFCORSS aceptadas con edición nula o menor | Validado con normalizador + orden cognitivo | **≥ 80%** |
 | **Estándar E-Commerce** | Imágenes conformes a `800×1200` (`2:3`), WebP `≤ 300 KB` y 0% distorsión | **100%** automatizado (`< 0.3 s/imagen`) | **100%** |
-| **Auditoría de inconsistencias** | Detección de discrepancias críticas (`ALTA`: color, línea, conjunto) | Verificado en suite (**37/37 tests OK**) | **≥ 90%** de detección |
+| **Auditoría de inconsistencias** | Detección de discrepancias críticas (`ALTA`: color, línea, conjunto) | Verificado en suite (**45/45 tests OK**) | **≥ 90%** de detección |
 | **Privacidad y cumplimiento** | Fotografías enviadas a APIs externas / uso indebido de IA generativa en menores | **0% nube · 100% bloqueo en fotos con menores** | **0%** fugas y **0** incidentes legales |
 
 ---
 
 ## 5. Riesgos, Límites del Modelo de Imagen y Mitigaciones
 
-1. **Latencia de inferencia VLM en CPU sin GPU dedicada (~3–5 min/foto en portátil de 8 GB RAM):**
-   - *Mitigación en piloto:* FashionCLIP corre en **subproceso aislado** (`<0.3 s`, liberando 100% de su RAM antes de invocar Ollama) y el procesamiento masivo del VLM se corre en **lote nocturno o en segundo plano** (`run_pipeline.py --photo-only`), para que el analista abra Streamlit al día siguiente solo a revisar, aprobar y descargar.
+1. **Latencia de inferencia VLM en CPU sin GPU dedicada (~6 min/foto medidos en portátil de 8 GB RAM):**
+   - *Mitigación en piloto:* FashionCLIP corre en **subproceso aislado** (liberando 100% de su RAM antes de invocar Ollama; en Fase 2 se recomienda agruparlo por lote) y el procesamiento masivo del VLM se corre en **lote nocturno o en segundo plano** (`run_pipeline.py --photo-only`), para que el analista abra Streamlit al día siguiente solo a revisar, aprobar y descargar.
 2. **Alucinación de atributos invisibles (composición textil `%`, gramaje, tallaje en cm, espalda no visible):**
    - *Mitigación:* prohibición explícita en prompt y esquema de inventar composición sin ERP, listado automático de límites de visión en el Paso 3 y aprobación humana obligatoria (*Human-in-the-Loop*).
 3. **Ambigüedad en prendas infantiles (body vs. camiseta, enterizo vs. conjunto de 2 piezas):**
@@ -65,11 +65,11 @@ flowchart LR
 
 ---
 
-## 6. Escalabilidad Post-Piloto (Fase 2: de ~5 minutos a ~2 segundos)
+## 6. Escalabilidad Post-Piloto (Fase 2: de ~6 minutos en CPU a pocos segundos con GPU)
 
-El pipeline está desacoplado por configuración (`OLLAMA_MODEL`, `OLLAMA_FALLBACK_MODEL`, `models_config/`) para adaptarse al hardware donde se despliegue sin reescribir la lógica:
+El pipeline está desacoplado por configuración (`setup_local_model.py`, `.offcorss_model.json`, `OLLAMA_MODEL`, `OLLAMA_FALLBACK_MODEL`, `models_config/`) para adaptarse al hardware donde se despliegue sin reescribir la lógica:
 
-- **Aceleración con GPU dedicada interna (1× RTX 4060/4090 o L4 on-premise):** reduce el tiempo de estudio por prenda de **~5 minutos en CPU a ~2 segundos**, permitiendo además activar modelos locales más capaces (como `qwen2.5vl:7b` como modelo principal o respaldo por baja confianza) manteniendo **100% privacidad local**.
+- **Aceleración con GPU dedicada interna (1× RTX 4060/4090 o L4 on-premise):** reduce el tiempo de estudio por prenda de **~6 minutos en CPU a ~3–8 segundos** (o `1–3 s` en GPU ≥ 12 GB VRAM), permitiendo además activar modelos locales más capaces (como `qwen2.5vl:7b` como modelo principal o respaldo por baja confianza) manteniendo **100% privacidad local**.
 - **Integración directa con PIM / VTEX API:** envío automatizado del catálogo aprobado (JSON/CSV + assets `.webp` `800×1200` y `1600×2400`) desde el Paso 4 sin carga manual.
 - **Soporte multi-ángulo por SKU:** combinar foto frontal + trasera + foto de etiqueta para extraer composición textil real e instrucciones de lavado sin intervención manual.
 - **Fondos de ambiente controlados (solo con GPU + máscara bloqueada):** habilitados únicamente para prendas clasificadas como `VARIACION_FONDO_CONTROLADA` (lisas en fondo plano, jamás sobre menores ni licencias) con aprobación humana obligatoria.

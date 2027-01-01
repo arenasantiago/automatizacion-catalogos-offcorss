@@ -1,0 +1,35 @@
+[
+  {
+    "sku": "OFF-ESC01-BODY-POLO",
+    "image_file": "imagen-camisa-polo.webp",
+    "linea_base": "Body - one piece",
+    "genero_base": "Bebé niño",
+    "rango_edad_base": "0-24 meses",
+    "color_base": "Azul marino",
+    "tipo_prenda_base": "Body tipo polo manga corta",
+    "es_conjunto": false,
+    "temporada_base": "Todo el año"
+  },
+  {
+    "sku": "OFF-ESC02-CONJ-NINO",
+    "image_file": "conjunto-niñowebp.webp",
+    "linea_base": "Sets y conjuntos",
+    "genero_base": "Niño",
+    "rango_edad_base": "2-7 años",
+    "color_base": "Azul marino",
+    "tipo_prenda_base": "Conjunto camiseta manga larga y pantalón",
+    "es_conjunto": true,
+    "temporada_base": "Todo el año"
+  },
+  {
+    "sku": "OFF-ESC03-CONJ-NINA-ERR",
+    "image_file": "conjunto-niñas.webp",
+    "linea_base": "Vestidos",
+    "genero_base": "Niña",
+    "rango_edad_base": "8-14 años",
+    "color_base": "Rosado pastel",
+    "tipo_prenda_base": "Vestido manga larga",
+    "es_conjunto": false,
+    "temporada_base": "Verano"
+  }
+]

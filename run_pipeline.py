@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from src.exporter import export_all
+from src.hardware_selector import resolve_active_ollama_model
 from src.ingestion import (
     build_photo_only_metadata,
     build_sku_from_filename,
@@ -264,19 +265,6 @@ def run_pipeline(
     use_visual_classifier: bool = True,
 ) -> Tuple[List[PipelineOutput], Dict[str, Path]]:
     """Orquesta la ejecución completa del pipeline (solo foto o auditoría con metadata ERP)."""
-    if verify_ollama:
-        models_to_check = [model]
-        if enable_ai_review:
-            for extra_m in (auditor_model, inconsistency_model):
-                if extra_m not in models_to_check:
-                    models_to_check.append(extra_m)
-        for req_model in models_to_check:
-            if not check_ollama_health(ollama_url=ollama_url, model=req_model):
-                raise RuntimeError(
-                    f"Ollama no responde en {ollama_url} o el modelo '{req_model}' no está instalado. "
-                    f"Ejecuta `ollama serve` y verifica con `ollama list`."
-                )
-
     tasks: List[Tuple[Path, ProductInputMetadata]] = []
     mode_label = "SOLO FOTO"
 
@@ -307,6 +295,19 @@ def run_pipeline(
         else:
             for img_path in discover_images(input_dir):
                 tasks.append((img_path, build_photo_only_metadata(img_path)))
+
+    if verify_ollama:
+        models_to_check = [model]
+        if enable_ai_review and mode_label == "AUDITORÍA ERP":
+            for extra_m in (auditor_model, inconsistency_model):
+                if extra_m not in models_to_check:
+                    models_to_check.append(extra_m)
+        for req_model in models_to_check:
+            if not check_ollama_health(ollama_url=ollama_url, model=req_model):
+                raise RuntimeError(
+                    f"Ollama no responde en {ollama_url} o el modelo '{req_model}' no está instalado. "
+                    f"Ejecuta `ollama serve` y `python setup_local_model.py` (o verifica con `ollama list`)."
+                )
 
     metadata_by_sku = {
         meta.sku: meta for _, meta in tasks if meta.has_erp_metadata()
@@ -402,8 +403,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--model",
         type=str,
-        default=DEFAULT_MODEL,
-        help=f"Modelo multimodal local en Ollama (default: {DEFAULT_MODEL}).",
+        default=None,
+        help=(
+            "Modelo multimodal local en Ollama. Si se omite, lee `.offcorss_model.json` "
+            f"(generado por `setup_local_model.py`) o usa `{DEFAULT_MODEL}`."
+        ),
     )
     parser.add_argument(
         "--ollama-url",
@@ -469,12 +473,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     """Punto de entrada CLI."""
     parser = build_arg_parser()
     args = parser.parse_args(argv)
+    resolved_model, cfg_fallback = resolve_active_ollama_model(
+        fallback_default=DEFAULT_MODEL,
+        ollama_url=args.ollama_url,
+    )
+    effective_model = args.model or resolved_model
+    effective_fallback = args.fallback_model if args.fallback_model is not None else cfg_fallback
     try:
         run_pipeline(
             input_dir=args.input_dir,
             metadata_path=args.metadata,
             output_dir=args.output_dir,
-            model=args.model,
+            model=effective_model,
             ollama_url=args.ollama_url,
             skus=args.skus,
             images=args.images,
@@ -483,7 +493,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             enable_ai_review=args.ai_review,
             auditor_model=args.auditor_model,
             inconsistency_model=args.inconsistency_model,
-            fallback_model=args.fallback_model,
+            fallback_model=effective_fallback,
             confidence_threshold=args.confidence_threshold,
             use_three_zone_subsamples=not args.no_subsamples,
             use_visual_classifier=not args.no_clip,

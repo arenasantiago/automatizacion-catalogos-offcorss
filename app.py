@@ -51,8 +51,9 @@ from src.hardware_selector import (
     detect_hardware_profile,
     install_recommended_model,
     recommend_model_for_hardware,
+    resolve_active_ollama_model,
 )
-from src.ingestion import build_sku_from_filename, discover_images, ingest_image
+from src.ingestion import build_sku_from_filename, discover_images, ingest_image, load_metadata
 from src.review_models import apply_suggested_corrections, run_automatic_error_checker
 from src.schemas import (
     AutoReviewReport,
@@ -416,10 +417,8 @@ def _render_offcorss_storefront_chrome(active_category: str = "CATÁLOGO") -> No
     cat_safe = html.escape(active_category.upper())
     st.markdown(
         f"""
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <div style="
-            font-family:'Plus Jakarta Sans','Segoe UI',sans-serif;
+            font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
             border:1px solid {OFFCORSS_BRAND['border_light']};
             border-radius:10px;
             overflow:hidden;
@@ -587,11 +586,16 @@ def _render_batch_navigator(show_table: bool = True, key_prefix: str = "nav") ->
 
 
 def _render_step_upload(ollama_ok: bool, save_plot: bool) -> None:
-    """Paso 1: Cargar 1 o varias fotografías y ejecutar extracción + verificación automática."""
+    """Paso 1: Cargar 1 o varias fotografías y ejecutar extracción (+ ERP opcional)."""
     hw_profile = detect_hardware_profile()
     hw_rec = recommend_model_for_hardware(hw_profile)
     rec_installed = check_ollama_health(ollama_url=DEFAULT_OLLAMA_URL, model=hw_rec.base_model)
-    active_model = str(st.session_state.get("active_vlm_model", hw_rec.base_model if rec_installed else DEFAULT_MODEL))
+    resolved_model, resolved_fb = resolve_active_ollama_model(
+        fallback_default=hw_rec.base_model if rec_installed else DEFAULT_MODEL,
+        ollama_url=DEFAULT_OLLAMA_URL,
+    )
+    active_model = str(st.session_state.get("active_vlm_model") or resolved_model)
+    active_fallback = resolved_fb or hw_rec.fallback_model
 
     with st.expander(
         f"⚙️ Auto-configuración por hardware ({hw_profile.ram_gb:.0f} GB RAM · {hw_profile.gpu_name} → `{hw_rec.base_model}`)",
@@ -629,8 +633,8 @@ def _render_step_upload(ollama_ok: bool, save_plot: bool) -> None:
     with st.container(border=True):
         st.subheader("Paso 1 · Cargar fotografía(s) de prenda")
         st.caption(
-            "Sube una sola foto o un lote completo (ej. 40 prendas). Extraeremos toda la metadata "
-            "enriquecida y verificaremos automáticamente si existe alguna inconsistencia."
+            "Sube una o varias fotos de prenda (o elige muestras de `data/input/`). "
+            "Puedes operar en modo solo foto o cargar un JSON de metadata ERP para auditar inconsistencias."
         )
 
         uploaded_files = st.file_uploader(
@@ -686,12 +690,37 @@ def _render_step_upload(ollama_ok: bool, save_plot: bool) -> None:
             st.caption(f"+ {len(input_items) - 4} foto(s) adicionales listas en el lote ({len(input_items)} en total).")
 
         if not ollama_ok:
-            st.error("El motor local no está disponible en este momento. Verifica que el servicio esté encendido.")
+            st.error("El motor local no está disponible en este momento. Verifica que Ollama esté encendido y el modelo instalado.")
+
+        erp_by_filename: Dict[str, object] = {}
+        with st.expander("Opciones avanzadas: auditoría ERP (.json) y 2.º pase de auto-verificación", expanded=False):
+            erp_upload = st.file_uploader(
+                "Cargar metadata ERP opcional (.json) para detectar inconsistencias imagen vs. ERP",
+                type=["json"],
+                key="erp_metadata_uploader",
+                help="Formato compatible con `data/input/metadata_input_ejemplo.json`.",
+            )
+            if erp_upload is not None:
+                try:
+                    with tempfile.TemporaryDirectory() as tmp_erp_dir:
+                        tmp_erp_path = Path(tmp_erp_dir) / "erp.json"
+                        tmp_erp_path.write_bytes(erp_upload.getvalue())
+                        for prod_meta in load_metadata(tmp_erp_path):
+                            erp_by_filename[prod_meta.image_file.lower()] = prod_meta
+                    st.success(f"Metadata ERP cargada para {len(erp_by_filename)} prenda(s).")
+                except Exception as exc:
+                    st.error(f"No se pudo leer el JSON ERP: {exc}")
+
+            enable_auto_verify = st.checkbox(
+                "Activar 2.º pase de auto-verificación VLM post-extracción (duplica el tiempo en CPU)",
+                value=False,
+                key="chk_auto_verify_vlm",
+            )
 
         btn_label = (
-            "🚀 Analizar prenda y verificar metadata"
+            "🚀 Analizar prenda"
             if len(input_items) == 1
-            else f"🚀 Analizar {len(input_items)} prendas y verificar metadata"
+            else f"🚀 Analizar {len(input_items)} prendas"
         )
         analyze_clicked = st.button(
             btn_label,
@@ -732,16 +761,17 @@ def _render_step_upload(ollama_ok: bool, save_plot: bool) -> None:
                             img_path = Path(tmp_dir) / f"upload{suffix}"
                         img_path.write_bytes(fbytes)
 
+                        erp_meta = erp_by_filename.get(fname.lower())
                         output, plot_path = process_image(
                             image_path=img_path,
-                            sku=None,
-                            metadata=None,
+                            sku=erp_meta.sku if erp_meta is not None else None,
+                            metadata=erp_meta,  # type: ignore[arg-type]
                             model=active_model,
                             ollama_url=DEFAULT_OLLAMA_URL,
                             save_plot=save_plot,
                             output_dir=OUTPUT_DIR if save_plot else None,
-                            auto_verify_errors=True,
-                            fallback_model=hw_rec.fallback_model,
+                            auto_verify_errors=bool(enable_auto_verify),
+                            fallback_model=active_fallback,
                         )
                     saved_item = save_analyzed_item(
                         output=output,
@@ -969,6 +999,11 @@ def _render_step_review(ollama_ok: bool) -> None:
                                 include_three_zone_subsamples=True,
                             )
 
+                        refine_model = str(
+                            st.session_state.get("active_vlm_model")
+                            or result.modelo_usado
+                            or DEFAULT_MODEL
+                        )
                         refined_vlm = refine_vlm_with_error_feedback(
                             image_base64=ref_bundle.primary_base64,
                             color_cv=result.color_cv,
@@ -976,7 +1011,7 @@ def _render_step_review(ollama_ok: bool) -> None:
                             error_feedback=feedback_txt.strip(),
                             metadata=None,
                             calidad_cv=result.calidad_cv,
-                            model=DEFAULT_MODEL,
+                            model=refine_model,
                             ollama_url=DEFAULT_OLLAMA_URL,
                             subsample_collage_base64=ref_bundle.subsample_collage_base64,
                             zone_subsamples=ref_bundle.zones_info,
@@ -1153,6 +1188,7 @@ def _render_step_review(ollama_ok: bool) -> None:
                         color_dominante=ed_color_dom.strip() or enr.color_dominante,
                         colores_secundarios=split_csv(ed_colores_sec),
                         sugerencia_combinacion=ed_comb.strip() or enr.sugerencia_combinacion,
+                        confianza_modelo=enr.confianza_modelo,
                     )
                     updated_cat = result.catalogo.model_copy(
                         update={
@@ -1161,8 +1197,20 @@ def _render_step_review(ollama_ok: bool) -> None:
                             "palabras_clave_seo": split_csv(ed_seo) or result.catalogo.palabras_clave_seo,
                         }
                     )
+                    cleared_review = AutoReviewReport(
+                        requiere_revision=False,
+                        nivel_alerta="OK",
+                        resumen_alerta="Ficha validada y editada manualmente por el analista.",
+                        errores_detectados=[],
+                        modelo_usado=result.modelo_usado,
+                        tiempo_verificacion_seg=0.0,
+                    )
                     item["output"] = result.model_copy(
-                        update={"catalogo": updated_cat, "metadata_enriquecida": updated_enr}
+                        update={
+                            "catalogo": updated_cat,
+                            "metadata_enriquecida": updated_enr,
+                            "revision_automatica": cleared_review,
+                        }
                     )
                     item["status_tag"] = "Editado manualmente"
                     _persist_item(item)
@@ -1323,14 +1371,24 @@ def _run_recheck_for_item(item: Dict[str, object]) -> None:
             with tempfile.TemporaryDirectory() as tmp_dir:
                 tmp_img = Path(tmp_dir) / f"chk{suffix}"
                 tmp_img.write_bytes(image_bytes)
-                ing_vlm = ingest_image(tmp_img, max_size=DEFAULT_VLM_IMAGE_MAX_SIZE)
+                ing_full = ingest_image(tmp_img)
+                recheck_bundle = prepare_vlm_image_bundle(
+                    ing_full.image,
+                    max_size=DEFAULT_VLM_IMAGE_MAX_SIZE,
+                    include_three_zone_subsamples=False,
+                )
 
+            recheck_model = str(
+                st.session_state.get("active_vlm_model")
+                or result.modelo_usado
+                or DEFAULT_MODEL
+            )
             new_rev = run_automatic_error_checker(
-                image_base64=ing_vlm.base64_str,
+                image_base64=recheck_bundle.primary_base64,
                 color_cv=result.color_cv,
                 catalogo=result.catalogo,
                 enriched=result.metadata_enriquecida,
-                model=DEFAULT_MODEL,
+                model=recheck_model,
                 ollama_url=DEFAULT_OLLAMA_URL,
             )
             item["output"] = result.model_copy(update={"revision_automatica": new_rev})
@@ -1966,7 +2024,12 @@ def _render_pilot_roadmap_page(ollama_ok: bool) -> None:
 
 def main() -> None:
     _init_session_state()
-    ollama_ok = check_ollama_health(ollama_url=DEFAULT_OLLAMA_URL, model=DEFAULT_MODEL)
+    preferred_model, _ = resolve_active_ollama_model(
+        fallback_default=DEFAULT_MODEL,
+        ollama_url=DEFAULT_OLLAMA_URL,
+    )
+    active_model = str(st.session_state.get("active_vlm_model") or preferred_model)
+    ollama_ok = check_ollama_health(ollama_url=DEFAULT_OLLAMA_URL, model=active_model)
 
     with st.sidebar:
         st.markdown("### Menú")
